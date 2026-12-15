@@ -1,0 +1,124 @@
+# Guide utilisateur – NEO VISITEURS
+
+## 1. Généralités
+
+### 1.1 Connexion
+
+- Adresse : celle communiquée par la DSI (ex. `https://visiteurs.neo-industry.local/`).
+- Saisir l'identifiant et le mot de passe. À la première connexion, un nouveau mot de passe est demandé : au moins 10 caractères, avec majuscule, minuscule, chiffre et caractère spécial, et ne contenant pas l'identifiant.
+- Après plusieurs échecs, le compte est bloqué temporairement : patienter ou contacter l'administrateur.
+- Sans activité pendant 30 minutes, la session est fermée automatiquement.
+- **Hors de l'usine** : seuls les profils autorisés peuvent se connecter, en HTTPS, avec le code à 6 chiffres de leur application d'authentification (à activer au préalable dans *Mon profil*, depuis le réseau de l'usine).
+
+### 1.2 Écran
+
+- **Menu de gauche** : seuls les modules autorisés pour votre profil apparaissent.
+- **Cloche** : notifications. Un clic sur une notification ouvre l'élément concerné.
+- **Tableau de bord** : indicateurs du jour (présents, visites prévues, prestataires, alertes) et raccourcis selon votre rôle.
+- **Tableaux** : recherche instantanée, tri par colonne, pagination.
+- Un message vert confirme une action ; un message rouge explique pourquoi une action est refusée (règle de gestion non respectée).
+
+## 2. Agent de sécurité
+
+### 2.1 Accueillir un visiteur attendu (visite programmée autorisée)
+
+1. Menu **Entrées / sorties → Enregistrer une entrée**.
+2. Rechercher la personne (nom, numéro de pièce, référence de visite). Seules les visites autorisées du jour sont proposées.
+3. Vérifier la pièce d'identité et la photo ; prendre la photo si elle manque (**Identification**, bouton *Caméra*, puis *Capturer*).
+4. Choisir le point d'entrée et le badge disponible, valider.
+5. Pour une délégation, utiliser l'**entrée groupée** : cocher les membres présents. L'application refuse de dépasser l'effectif autorisé.
+
+### 2.2 Visiteur spontané
+
+1. **Visites spontanées → Nouvelle visite** : identité, pièce, motif, service sollicité, personne recherchée, photo.
+2. Le service sollicité est notifié. **Faire patienter le visiteur à l'accueil** jusqu'à la décision.
+3. Si la visite est acceptée, enregistrer l'entrée. Si elle est refusée, le visiteur ne peut pas entrer ; le refus est enregistré automatiquement.
+4. Dépôt de courrier sans entrée : cocher *Dépôt de courrier* et renseigner le destinataire.
+5. **Visiteur sans pièce** : renseigner la justification ; l'entrée n'est possible qu'après validation du Responsable Sécurité.
+
+### 2.3 Prestataire
+
+Rechercher le travailleur à l'entrée. L'application vérifie automatiquement son autorisation (date et heure), le contrat de l'entreprise et ses justificatifs QHSE. En cas de refus, le motif est affiché : **ne pas laisser entrer** et prévenir le référent.
+
+### 2.4 Sortie
+
+1. **Entrées / sorties → Présents**, bouton *Sortie* sur la ligne.
+2. Indiquer l'état du badge : restitué, endommagé, perdu ou non restitué. Un badge perdu ou non restitué crée automatiquement un incident.
+
+### 2.5 Véhicules et livraisons
+
+- **Véhicules** : saisir l'immatriculation, le conducteur et le motif à l'entrée ; enregistrer la sortie au départ.
+- **Livraisons** : créer la livraison (fournisseur, bon, transporteur) ; le service destinataire confirme la réception.
+
+### 2.6 Refus et incidents
+
+- **Refuser l'accès** : bouton *Refus* (motif obligatoire) ; la personne est inscrite au registre des refus.
+- **Incident** : menu **Incidents → Déclarer** (type, gravité, lieu, description, pièces jointes).
+
+### 2.7 Contrôle de zone
+
+Depuis la fiche du mouvement (**Entrées / sorties → Présents**, ouvrir la ligne), bloc *Contrôle de zone* : choisir la zone et vérifier. Si la personne n'a pas de droit sur une zone restreinte, l'accès est refusé et un incident est créé.
+
+## 3. Responsable Sécurité
+
+En plus des tâches de l'agent :
+
+- Avis sécurité sur les visites programmées (**Visites programmées**, onglet *Avis*).
+- Validation des visiteurs sans pièce.
+- **Corrections** : régulariser une sortie oubliée ou corriger une heure (motif obligatoire ; l'ancienne valeur reste visible dans l'historique).
+- **Saisie différée** : reporter les entrées notées sur le registre papier en cas de panne.
+- Suivi des incidents, des badges perdus et des présences tardives (alertes).
+
+## 4. Initiateur d'une visite programmée (Assistance de Direction, services)
+
+1. **Visites programmées → Nouvelle demande** : organisme, catégorie, objet, date et heures, effectif, responsable de la délégation, participants, prestations souhaitées (accueil, restauration, couverture audiovisuelle…), zones à visiter.
+2. **Joindre la lettre officielle numérisée** (PDF ou image) : obligatoire avant la transmission.
+3. Cliquer sur **Transmettre à la DG** (statut *Reçue par la DG*).
+4. Suivre l'avancement : statut, avis rendus, décision. Si un complément est demandé, compléter puis transmettre à nouveau.
+5. Une fois la visite autorisée, les tâches logistiques apparaissent dans **Logistique** : les mettre à jour (à faire, en cours, terminée).
+
+## 5. Direction Industrielle, Sécurité, QHSE : avis
+
+1. La notification *Avis demandé* ouvre la visite.
+2. Les avis sont rendus dans l'ordre **DI → Sécurité → QHSE**.
+3. Choisir *Favorable* ou *Défavorable* ; un avis défavorable doit être motivé. Les réserves et conditions s'écrivent dans le commentaire.
+4. Un avis défavorable peut signaler un **danger grave / exigence non dérogeable** : aucune dérogation ne sera alors possible. Le QHSE précise en outre les consignes d'induction.
+5. **Un avis rendu ne peut plus être modifié.**
+
+## 6. Direction Générale
+
+- Examiner la demande reçue (statut *Reçue par la DG*) et la **transmettre à la Direction Industrielle** pour instruction (ouvre le circuit d'avis).
+- **Décider** : autoriser (effectif, prestations, zones, instructions), refuser (motif), demander un complément ou reporter.
+- L'autorisation est bloquée tant qu'un avis est défavorable ou manquant. En cas de nécessité, utiliser **Dérogation** : justification, conditions, caractère urgent et date de fin de validité obligatoires. Les avis manquants devront être régularisés ensuite.
+- Générer la **note officielle** (PDF) d'une visite autorisée.
+
+## 7. QHSE
+
+- **QHSE → Tableau de bord** : visites à préparer, justificatifs expirant ou à vérifier, travailleurs sans formation sécurité.
+- Fiche de préparation d'une visite : EPI (quantités), consignes, risques.
+- Justificatifs des travailleurs (formation sécurité, aptitude médicale, habilitations) avec date d'expiration et document joint.
+- Induction : date, animateur, participants, attestation.
+
+## 8. Gestion des prestataires (référent, service demandeur)
+
+1. **Prestataires → Nouvelle entreprise** : raison sociale, contrat (numéro, dates), référent interne.
+2. Ajouter les travailleurs (identité, pièce, fonction, photo).
+3. Créer une **autorisation** par travailleur : période (limitée à la fin du contrat), horaires, zones. La soumettre à validation.
+4. Le valideur autorise, suspend ou clôture. Une autorisation expirée doit être **renouvelée**.
+5. Les alertes préviennent avant les expirations (autorisations, contrat, justificatifs).
+
+## 9. Responsable de service (visites spontanées)
+
+La notification *Visiteur à l'accueil* ouvre la demande : **Accepter** (avec, éventuellement, la personne qui reçoit) ou **Refuser** (motif). Seuls les membres du service sollicité peuvent décider.
+
+## 10. Communication
+
+**Communication** : liste des visites autorisées avec couverture audiovisuelle ; mettre à jour les tâches (photographe, vidéaste, publication) et leurs observations.
+
+## 11. Rapports
+
+**Rapports** : choisir un rapport (présents, mouvements, refus, dérogations, prestataires, expirations, incidents…), la période et les filtres, puis exporter en **Excel, CSV ou PDF** si votre profil le permet. Chaque export est tracé.
+
+## 12. Mon profil
+
+Changer son mot de passe, activer ou désactiver la double authentification, consulter la notice d'information sur les données personnelles.

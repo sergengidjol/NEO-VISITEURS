@@ -1,0 +1,17 @@
+# Configuration locale (secrets)
+.env
+
+# Dépendances PHP (réinstaller avec : composer install --no-dev)
+/vendor/
+
+# Données de production : fichiers téléversés, journaux, sauvegardes
+/Uploads/*
+!/Uploads/.htaccess
+/storage/logs/*
+/storage/backups/*
+!/storage/.htaccess
+
+# Rapports générés / divers
+*.log
+.DS_Store
+Thumbs.db

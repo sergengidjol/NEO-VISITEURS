@@ -1,0 +1,14 @@
+# Accès web interdit
+Require all denied
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>
+Options -Indexes
+# Aucun script ne doit jamais s exécuter dans les fichiers téléversés
+<FilesMatch ".*">
+    SetHandler none
+    ForceType application/octet-stream
+</FilesMatch>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>

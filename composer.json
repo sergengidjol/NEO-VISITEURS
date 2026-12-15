@@ -1,0 +1,19 @@
+{
+    "name": "neo-industry/neo-visiteurs",
+    "description": "NEO VISITEURS - gestion des visiteurs, prestataires et contrôle des accès",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-fileinfo": "*",
+        "ext-mbstring": "*",
+        "ext-zip": "*",
+        "dompdf/dompdf": "^3.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

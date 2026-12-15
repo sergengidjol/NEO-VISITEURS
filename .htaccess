@@ -1,0 +1,35 @@
+# NEO VISITEURS – configuration Apache (Laragon / serveur de production)
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # HTTPS obligatoire pour l'accès distant (décommenter en production, avec certificat installé)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Répertoires et fichiers internes : jamais servis directement
+    RewriteRule ^(Uploads|storage|Config|Database|Includes|Auth|Modules|vendor|tests|docs)(/|$) - [F,L]
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule \.(sql|md|json|lock|log|env|gz|zip|ini|sh|bak)$ - [F,L,NC]
+    # Seul index.php est exécutable (chemin relatif au dossier de l'application)
+    RewriteRule ^(?!index\.php$).+\.php$ - [F,L,NC]
+</IfModule>
+
+<FilesMatch "^(\.env|\.env\..*|composer\.(json|lock)|cron\.php|router\.php)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
+
+# Directives PHP (uniquement si PHP tourne en module Apache ; sinon les régler dans php.ini)
+<IfModule mod_php.c>
+    php_flag display_errors off
+    php_value upload_max_filesize 6M
+    php_value post_max_size 12M
+    php_flag session.cookie_httponly on
+</IfModule>

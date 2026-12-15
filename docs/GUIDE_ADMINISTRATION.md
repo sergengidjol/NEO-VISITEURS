@@ -1,0 +1,190 @@
+# Guide d'administration – NEO VISITEURS
+
+Destinataires : Superadministrateur (DSI) et Administrateur fonctionnel.
+
+## 1. Prérequis
+
+| Composant | Version |
+|---|---|
+| PHP | 8.2 ou supérieur, extensions `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `gd`, `intl` |
+| MySQL / MariaDB | MySQL 8.0+ ou MariaDB 10.6+ (InnoDB, utf8mb4) |
+| Serveur web | Apache 2.4 avec `mod_rewrite` et `mod_headers` (Laragon sous Windows) |
+| Composer | 2.x (installe Dompdf) |
+| Navigateur des postes | Chrome, Edge ou Firefox récents ; webcam pour la prise de photo |
+
+## 2. Installation
+
+### 2.1 Windows / Laragon (serveur interne)
+
+1. Copier le dossier dans `C:\laragon\www\NEO-VISITEURS`, démarrer Apache et MySQL.
+2. Dans le terminal Laragon, à la racine du projet :
+   ```bat
+   composer install --no-dev
+   copy .env.example .env
+   ```
+3. Éditer `.env` (voir §3).
+4. Créer la base et les données de référence :
+   ```bat
+   php Database\install.php --admin-password="MotDePasseFort#2026"
+   ```
+   Options : `--demo` (données de démonstration, **jamais en production**), `--fresh --yes` (supprime puis recrée la base : **destructif**).
+5. Ouvrir `http://<serveur>/NEO-VISITEURS/` et se connecter avec `superadmin`.
+
+### 2.2 Linux (Apache)
+
+```bash
+sudo apt install apache2 php8.3 php8.3-mysql php8.3-mbstring php8.3-zip php8.3-gd php8.3-intl mariadb-server
+sudo a2enmod rewrite headers
+# VirtualHost : DocumentRoot sur le dossier du projet, "AllowOverride All"
+cd /var/www/NEO-VISITEURS && composer install --no-dev && cp .env.example .env
+php Database/install.php --admin-password='MotDePasseFort#2026'
+sudo chown -R www-data: Uploads storage
+```
+
+### 2.3 Compte de base de données
+
+Ne pas utiliser `root` en production. Créer un compte dédié :
+
+```sql
+CREATE USER 'neo_app'@'localhost' IDENTIFIED BY '<mot de passe long>';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, TRIGGER,
+      LOCK TABLES, SHOW VIEW, CREATE TEMPORARY TABLES ON neo_visiteurs.* TO 'neo_app'@'localhost';
+```
+
+`TRIGGER`, `LOCK TABLES` et `SHOW VIEW` sont nécessaires à la sauvegarde et à la restauration.
+
+### 2.4 Après l'installation
+
+- Comptes livrés : `superadmin, admin, dg, di, chefsecu, agent1, qhse, assistante, com, rh, maint`, mot de passe initial `Neo@2026!` avec **changement obligatoire** à la première connexion.
+- Renommer ou désactiver les comptes qui ne correspondent pas à une personne réelle, puis créer les comptes nominatifs.
+- Vérifier les paramètres (Administration → Paramètres) et les référentiels (départements, catégories, zones, badges).
+
+## 3. Configuration (`.env`)
+
+| Clé | Rôle |
+|---|---|
+| `APP_ENV` / `APP_DEBUG` | `production` / `0` en exploitation (aucun détail technique affiché) |
+| `APP_URL` | URL publique de l'application |
+| `APP_TIMEZONE` | Fuseau horaire (ex. `Africa/Douala`) |
+| `APP_FORCE_HTTPS` | `1` dès qu'un certificat est installé |
+| `INTERNAL_NETWORKS` | Plages CIDR du réseau interne ; tout le reste est « accès distant » |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connexion à la base |
+| `MYSQL_BIN_DIR` | Dossier de `mysqldump` / `mysql` si absents du PATH |
+
+Le fichier `.env` ne doit jamais être copié dans un dépôt Git ni être lisible par le web (bloqué par `.htaccess`).
+
+## 4. HTTPS et accès distant
+
+Le cahier des charges impose l'accès distant uniquement en HTTPS avec authentification renforcée.
+
+1. Installer un certificat (autorité interne ou publique) sur Apache, activer `mod_ssl`, rediriger le port 80 vers 443.
+2. Mettre `APP_FORCE_HTTPS=1`.
+3. Renseigner `INTERNAL_NETWORKS` avec les plages exactes de l'usine.
+
+Comportement de l'application :
+
+- **Réseau interne** : connexion par identifiant et mot de passe ; la double authentification est appliquée si l'utilisateur l'a activée.
+- **Hors réseau interne** :
+  - toute page est refusée hors HTTPS ;
+  - seuls les utilisateurs ayant la permission `remote.access` (par défaut DG, DI, Responsable Sécurité, QHSE) **et** une double authentification active peuvent se connecter ;
+  - le module Administration reste inaccessible.
+- **Activation de la double authentification** : l'utilisateur, depuis le réseau interne, ouvre *Mon profil → Double authentification*, scanne le QR code avec une application TOTP (Google Authenticator, Microsoft Authenticator, FreeOTP…) et confirme avec un code.
+- **Perte du téléphone** : un administrateur réinitialise le mot de passe de l'utilisateur, puis l'utilisateur désactive et réactive la double authentification depuis le réseau interne.
+
+Si un reverse proxy est placé devant Apache, s'assurer que l'adresse IP du client réel est transmise à PHP (module `mod_remoteip`), sinon tous les accès paraîtront internes.
+
+## 5. Utilisateurs, rôles et permissions
+
+### 5.1 Principes
+
+- Un utilisateur peut cumuler plusieurs rôles ; ses droits sont l'union des permissions des rôles, plus les permissions accordées individuellement, moins les permissions retirées individuellement.
+- Les droits sont vérifiés **côté serveur** à chaque page et chaque action ; les changements prennent effet sous deux minutes, ou immédiatement après une révocation des sessions.
+- Seul un Superadministrateur peut attribuer le rôle Superadministrateur ; le dernier Superadministrateur actif ne peut pas être suspendu ni perdre ce rôle.
+
+### 5.2 Rôles livrés
+
+| Code | Rôle | Usage |
+|---|---|---|
+| SUPERADMIN | Superadministrateur | Toutes les permissions, configuration technique |
+| ADMIN | Administrateur | Administration fonctionnelle, sans décision métier |
+| DG | Direction Générale | Décision finale, dérogations, classification, note officielle |
+| DI | Direction Industrielle | Avis, préparation industrielle |
+| SEC_RESP | Responsable Sécurité | Supervision, corrections, validation des visiteurs sans pièce |
+| SEC | Service Sécurité | Avis sécurité, gestion des accès |
+| SEC_AGENT | Agent de sécurité | Identification, entrées / sorties, badges, refus |
+| QHSE | Département QHSE | Avis, justificatifs, inductions, EPI |
+| AD | Assistance de Direction | Tâches logistiques |
+| COM | Service Communication | Couverture audiovisuelle |
+| SERVICE_RESP | Responsable de service | Décision sur les visites spontanées de son service |
+| REFERENT | Référent prestataire | Suivi des travailleurs affectés |
+| CONSULT | Consultation | Lecture selon habilitation |
+
+### 5.3 Opérations courantes (Administration → Utilisateurs)
+
+| Opération | Effet |
+|---|---|
+| Créer | Mot de passe temporaire affiché une seule fois, changement imposé à la première connexion |
+| Suspendre | Bloque la connexion et ferme les sessions ouvertes ; réversible |
+| Désactiver | Départ définitif ; l'historique est conservé (aucune suppression) |
+| Réinitialiser le mot de passe | Nouveau mot de passe temporaire, sessions fermées |
+| Permissions individuelles | Accorder ou retirer une permission précise à une personne |
+| Sessions | Liste des sessions actives, révocation ; historique des connexions et échecs |
+
+Toutes ces opérations sont tracées dans le journal d'audit.
+
+## 6. Paramètres (Administration → Paramètres)
+
+| Paramètre | Défaut | Rôle |
+|---|---|---|
+| `entry_points` | Poste de garde principal \| logistique \| Accueil DG | Points d'entrée proposés à l'enregistrement |
+| `badge_required` | 1 | Badge obligatoire à l'entrée |
+| `authorization_alert_days` | 7 | Délai d'alerte avant expiration (autorisations, contrats, justificatifs) |
+| `presence_alert_hour` | 19:00 | Heure au-delà de laquelle une présence est signalée |
+| `required_qhse_types` | formation_securite | Justificatifs QHSE obligatoires pour l'entrée d'un travailleur |
+| `login_max_attempts` / `login_lock_minutes` | 5 / 15 | Protection contre les essais répétés |
+| `session_idle_minutes` | 30 | Déconnexion après inactivité |
+| `photo_retention_months` | 24 | Conservation des photographies |
+| `data_retention_months` | 60 | Conservation indicative des historiques |
+| `privacy_notice` | texte | Mention d'information affichée aux personnes photographiées |
+
+**Les durées de conservation sont des valeurs provisoires : elles doivent être validées par la Direction et le juriste de NEO INDUSTRY.**
+
+## 7. Référentiels
+
+Départements, catégories de visiteurs, zones (générales, restreintes, interdites, avec niveau de sécurité et EPI), badges (numéro, type, état). Un badge perdu ou endommagé passe à l'état correspondant et n'est plus proposé.
+
+## 8. Tâches planifiées
+
+| Commande | Fréquence | Contenu |
+|---|---|---|
+| `php cron.php` | toutes les 10 minutes | Expirations, échéances, présences tardives, badges non restitués, véhicules présents, écarts d'effectif |
+| `php cron.php --daily` | chaque nuit (01:30) | Ce qui précède + purge des photos hors délai + sauvegarde complète (30 dernières conservées) |
+
+Windows : Planificateur de tâches → action `C:\laragon\bin\php\php-8.x\php.exe`, argument `C:\laragon\www\NEO-VISITEURS\cron.php`.
+
+Linux (`crontab -u www-data -e`) :
+
+```cron
+*/10 * * * * php /var/www/NEO-VISITEURS/cron.php > /dev/null 2>&1
+30 1 * * *   php /var/www/NEO-VISITEURS/cron.php --daily >> /var/www/NEO-VISITEURS/storage/logs/cron.log 2>&1
+```
+
+En cas d'échec de la sauvegarde nocturne, les détenteurs de `admin.backup` reçoivent une notification.
+
+## 9. Sauvegarde et restauration
+
+Voir [SAUVEGARDE_RESTAURATION.md](SAUVEGARDE_RESTAURATION.md).
+
+## 10. Supervision
+
+- Erreurs PHP : `storage/logs/php-errors.log`.
+- Journal d'audit (menu Audit) : connexions, refus de droits, modifications, exports, téléchargements de fichiers.
+- Administration → Sessions : échecs de connexion par compte et par adresse IP.
+
+## 11. Mise à jour de l'application
+
+1. Sauvegarde complète (`php Database/backup.php`).
+2. Remplacer les fichiers, sauf `.env`, `Uploads/` et `storage/`.
+3. `composer install --no-dev`.
+4. Appliquer les éventuels scripts de migration fournis.
+5. Lancer `php tests/run_tests.php` sur un environnement de recette avant la production.

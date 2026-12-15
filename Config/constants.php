@@ -1,0 +1,246 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Libellés et couleurs des statuts / listes fermées.
+ * Format : groupe => [valeur => [libellé, couleur Bootstrap]]
+ */
+const LABELS = [
+    'visit_status' => [
+        'brouillon'           => ['Brouillon', 'secondary'],
+        'soumise'             => ['Reçue par la DG', 'info'],
+        'en_instruction'      => ['En instruction', 'primary'],
+        'en_attente_decision' => ['En attente de décision DG', 'warning'],
+        'autorisee'           => ['Autorisée', 'success'],
+        'refusee'             => ['Refusée', 'danger'],
+        'complement_demande'  => ['Complément demandé', 'warning'],
+        'reportee'            => ['Reportée', 'secondary'],
+        'annulee'             => ['Annulée', 'dark'],
+        'cloturee'            => ['Clôturée', 'dark'],
+    ],
+    'approval_step' => [
+        'DI'   => ['Direction Industrielle', 'primary'],
+        'SEC'  => ['Service Sécurité', 'primary'],
+        'QHSE' => ['Département QHSE', 'primary'],
+    ],
+    'approval_status' => [
+        'en_attente'  => ['En attente', 'warning'],
+        'favorable'   => ['Favorable', 'success'],
+        'defavorable' => ['Défavorable', 'danger'],
+    ],
+    'decision' => [
+        'autorisation' => ['Autorisation', 'success'],
+        'refus'        => ['Refus', 'danger'],
+        'complement'   => ['Demande de complément', 'warning'],
+        'report'       => ['Report', 'secondary'],
+    ],
+    'task_status' => [
+        'a_traiter'      => ['À traiter', 'warning'],
+        'en_cours'       => ['En cours', 'primary'],
+        'realise'        => ['Réalisé', 'success'],
+        'non_realise'    => ['Non réalisé', 'danger'],
+        'non_applicable' => ['Non applicable', 'secondary'],
+    ],
+    'spontaneous_status' => [
+        'en_attente'          => ['En attente du service', 'warning'],
+        'acceptee'            => ['Acceptée', 'success'],
+        'refusee'             => ['Refusée', 'danger'],
+        'terminee_sans_acces' => ['Traitée sans accès', 'secondary'],
+        'entree'              => ['Entrée', 'primary'],
+        'terminee'            => ['Terminée', 'dark'],
+        'annulee'             => ['Annulée', 'dark'],
+    ],
+    'spontaneous_motif' => [
+        'depot_courrier'            => ['Dépôt de courrier', 'info'],
+        'suivi_courrier'            => ['Suivi de courrier', 'info'],
+        'depot_facture'             => ['Dépôt de facture', 'info'],
+        'demande_emploi'            => ['Demande d\'emploi', 'info'],
+        'demande_stage'             => ['Demande de stage', 'info'],
+        'demande_sponsoring'        => ['Demande de sponsoring', 'info'],
+        'demande_subvention'        => ['Demande de subvention', 'info'],
+        'rencontre_professionnelle' => ['Rencontre professionnelle', 'info'],
+        'rencontre_responsable'     => ['Rencontre avec un responsable', 'info'],
+        'visite_commerciale'        => ['Visite commerciale', 'info'],
+        'intervention_technique'    => ['Intervention technique', 'info'],
+        'autre'                     => ['Autre', 'info'],
+    ],
+    'transport_mode' => [
+        'pieton'           => ['À pied', 'secondary'],
+        'vehicule'         => ['Véhicule', 'secondary'],
+        'moto'             => ['Moto', 'secondary'],
+        'transport_public' => ['Transport public', 'secondary'],
+        'autre'            => ['Autre', 'secondary'],
+    ],
+    'contract_status' => [
+        'actif'   => ['Actif', 'success'],
+        'suspendu'=> ['Suspendu', 'warning'],
+        'expire'  => ['Expiré', 'danger'],
+        'resilie' => ['Résilié', 'dark'],
+    ],
+    'worker_status' => [
+        'actif'    => ['Actif', 'success'],
+        'suspendu' => ['Suspendu', 'warning'],
+        'retire'   => ['Retiré de l\'équipe', 'secondary'],
+        'inactif'  => ['Inactif', 'dark'],
+    ],
+    'authorization_status' => [
+        'en_preparation'        => ['En préparation', 'secondary'],
+        'en_attente_validation' => ['En attente de validation', 'warning'],
+        'autorise'              => ['Autorisé', 'success'],
+        'suspendu'              => ['Suspendu', 'danger'],
+        'expire'                => ['Expiré', 'danger'],
+        'cloture'               => ['Clôturé', 'dark'],
+    ],
+    'intervention_status' => [
+        'planifiee' => ['Planifiée', 'info'],
+        'en_cours'  => ['En cours', 'primary'],
+        'terminee'  => ['Terminée', 'dark'],
+        'annulee'   => ['Annulée', 'secondary'],
+    ],
+    'zone_level' => [
+        'general'    => ['Accès général', 'success'],
+        'controle'   => ['Accès contrôlé', 'info'],
+        'restreint'  => ['Accès restreint', 'warning'],
+        'specifique' => ['Accès spécifique', 'danger'],
+    ],
+    'badge_status' => [
+        'disponible' => ['Disponible', 'success'],
+        'attribue'   => ['Attribué', 'primary'],
+        'perdu'      => ['Perdu', 'danger'],
+        'endommage'  => ['Endommagé', 'warning'],
+        'suspendu'   => ['Suspendu', 'secondary'],
+        'retire'     => ['Retiré', 'dark'],
+    ],
+    'badge_category' => [
+        'visiteur'    => ['Visiteur', 'info'],
+        'prestataire' => ['Prestataire', 'primary'],
+        'vip'         => ['VIP / Protocole', 'warning'],
+        'vehicule'    => ['Véhicule', 'secondary'],
+        'temporaire'  => ['Temporaire', 'secondary'],
+    ],
+    'badge_return' => [
+        'bon'          => ['Restitué - bon état', 'success'],
+        'endommage'    => ['Restitué - endommagé', 'warning'],
+        'perdu'        => ['Déclaré perdu', 'danger'],
+        'non_restitue' => ['Non restitué', 'danger'],
+    ],
+    'movement_status' => [
+        'en_attente'      => ['En attente', 'warning'],
+        'autorise'        => ['Autorisé', 'info'],
+        'present'         => ['Présent', 'success'],
+        'sorti'           => ['Sorti', 'secondary'],
+        'refuse'          => ['Refusé', 'danger'],
+        'suspendu'        => ['Suspendu', 'dark'],
+        'anomalie_sortie' => ['Anomalie de sortie', 'danger'],
+    ],
+    'person_type' => [
+        'visiteur'    => ['Visiteur', 'info'],
+        'travailleur' => ['Travailleur externe', 'primary'],
+    ],
+    'vehicle_category' => [
+        'leger'       => ['Véhicule léger', 'secondary'],
+        'utilitaire'  => ['Utilitaire', 'secondary'],
+        'poids_lourd' => ['Poids lourd', 'secondary'],
+        'engin'       => ['Engin', 'secondary'],
+        'deux_roues'  => ['Deux-roues', 'secondary'],
+        'autre'       => ['Autre', 'secondary'],
+    ],
+    'vehicle_motif' => [
+        'visite_officielle'      => ['Visite officielle', 'info'],
+        'livraison'              => ['Livraison', 'info'],
+        'reception'              => ['Réception', 'info'],
+        'transport'              => ['Transport', 'info'],
+        'maintenance'            => ['Maintenance', 'info'],
+        'intervention_technique' => ['Intervention technique', 'info'],
+        'expedition'             => ['Expédition', 'info'],
+        'autre'                  => ['Autre', 'info'],
+    ],
+    'delivery_type' => [
+        'livraison'  => ['Livraison', 'info'],
+        'reception'  => ['Réception', 'info'],
+        'expedition' => ['Expédition', 'info'],
+        'enlevement' => ['Enlèvement', 'info'],
+    ],
+    'delivery_status' => [
+        'annoncee'                => ['Annoncée', 'info'],
+        'en_attente_verification' => ['En attente de vérification', 'warning'],
+        'recue'                   => ['Reçue', 'success'],
+        'partiellement_recue'     => ['Partiellement reçue', 'warning'],
+        'refusee'                 => ['Refusée', 'danger'],
+    ],
+    'qhse_type' => [
+        'preparation_visite'   => ['Préparation de visite', 'info'],
+        'formation_securite'   => ['Formation sécurité', 'primary'],
+        'habilitation'         => ['Habilitation', 'primary'],
+        'autorisation_travail' => ['Autorisation de travail', 'primary'],
+        'document'             => ['Document justificatif', 'secondary'],
+        'epi'                  => ['EPI', 'secondary'],
+    ],
+    'qhse_status' => [
+        'en_attente' => ['À vérifier', 'warning'],
+        'valide'     => ['Vérifié - valide', 'success'],
+        'refuse'     => ['Refusé', 'danger'],
+        'expire'     => ['Expiré', 'danger'],
+    ],
+    'incident_type' => [
+        'acces_non_autorise'     => ['Tentative d\'accès non autorisé', 'danger'],
+        'refus_obtemperer'       => ['Refus d\'obtempérer', 'danger'],
+        'badge_perdu'            => ['Badge perdu', 'warning'],
+        'badge_non_restitue'     => ['Badge non restitué', 'warning'],
+        'zone_interdite'         => ['Présence dans une zone interdite', 'danger'],
+        'sortie_non_enregistree' => ['Sortie non enregistrée', 'warning'],
+        'depassement_periode'    => ['Dépassement de la période autorisée', 'warning'],
+        'comportement_suspect'   => ['Comportement suspect', 'danger'],
+        'dommage'                => ['Déclaration de dommage', 'warning'],
+        'incident_vehicule'      => ['Incident impliquant un véhicule', 'warning'],
+        'autre'                  => ['Autre', 'secondary'],
+    ],
+    'incident_status' => [
+        'nouveau'    => ['Nouveau', 'danger'],
+        'en_cours'   => ['En cours', 'primary'],
+        'en_attente' => ['En attente', 'warning'],
+        'resolu'     => ['Résolu', 'success'],
+        'cloture'    => ['Clôturé', 'dark'],
+    ],
+    'severity' => [
+        'faible'   => ['Faible', 'secondary'],
+        'moyenne'  => ['Moyenne', 'info'],
+        'elevee'   => ['Élevée', 'warning'],
+        'critique' => ['Critique', 'danger'],
+    ],
+    'logistics_type' => [
+        'salle'             => ['Réservation de salle', 'info'],
+        'rafraichissements' => ['Rafraîchissements', 'info'],
+        'repas'             => ['Repas', 'info'],
+        'accueil'           => ['Responsable d\'accueil', 'info'],
+        'documents'         => ['Remise de documents', 'info'],
+        'presentation'      => ['Présentation institutionnelle', 'info'],
+        'autre'             => ['Autre', 'info'],
+    ],
+    'notif_category' => [
+        'validation' => ['Validation', 'primary'],
+        'expiration' => ['Expiration', 'warning'],
+        'sortie'     => ['Sortie', 'info'],
+        'incident'   => ['Incident', 'danger'],
+        'info'       => ['Information', 'secondary'],
+    ],
+];
+
+/** Prestations / honneurs pouvant être accordés par la DG (7.5) */
+const PRESTATIONS = [
+    'accueil_protocolaire'      => 'Accueil protocolaire',
+    'accueil_responsable'       => 'Accueil par un responsable',
+    'salle'                     => 'Mise à disposition d\'une salle',
+    'presentation'              => 'Présentation institutionnelle',
+    'rafraichissements'         => 'Rafraîchissements',
+    'repas'                     => 'Repas',
+    'couverture_audiovisuelle'  => 'Couverture audiovisuelle',
+    'remise_documents'          => 'Remise de documents',
+];
+
+/** Ordre du circuit d'avis (7.2) */
+const APPROVAL_STEPS = ['DI' => 1, 'SEC' => 2, 'QHSE' => 3];
+
+/** Types de pièces d'identité */
+const ID_TYPES = ['CNI' => 'Carte nationale d\'identité', 'PASSEPORT' => 'Passeport', 'PERMIS' => 'Permis de conduire',
+    'CARTE_SEJOUR' => 'Carte de séjour', 'CARTE_PRO' => 'Carte professionnelle', 'RECEPISSE' => 'Récépissé', 'AUTRE' => 'Autre'];
