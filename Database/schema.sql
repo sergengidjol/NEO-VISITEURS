@@ -1,14 +1,14 @@
--- =====================================================================
--- NEO VISITEURS - Schéma de la base de données
--- Cible : MySQL 8.0+ (compatible MariaDB 10.6+) - InnoDB - utf8mb4
--- =====================================================================
+/* --------------------------------------------------------------------- */
+/* NEO VISITEURS - Schéma de la base de données */
+/* Cible : MySQL 8.0+ (compatible MariaDB 10.6+) - InnoDB - utf8mb4 */
+/* --------------------------------------------------------------------- */
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- ---------------------------------------------------------------------
--- Référentiels, utilisateurs et droits
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Référentiels, utilisateurs et droits */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE departments (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -77,7 +77,7 @@ CREATE TABLE user_roles (
   CONSTRAINT fk_ur_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Permissions attribuées ou retirées individuellement (surcharge des rôles)
+/* Permissions attribuées ou retirées individuellement (surcharge des rôles) */
 CREATE TABLE user_permissions (
   user_id INT UNSIGNED NOT NULL,
   permission_id INT UNSIGNED NOT NULL,
@@ -123,7 +123,7 @@ CREATE TABLE system_settings (
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Numérotation atomique des références (VIS-2026-0001, ...)
+/* Numérotation atomique des références (VIS-2026-0001, ...) */
 CREATE TABLE reference_sequences (
   prefix VARCHAR(10) NOT NULL,
   year SMALLINT UNSIGNED NOT NULL,
@@ -154,9 +154,9 @@ CREATE TABLE zones (
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- Prestataires
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Prestataires */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE contractors (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -179,7 +179,7 @@ CREATE TABLE contractors (
   CONSTRAINT fk_contr_ref FOREIGN KEY (referent_user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Historique des référents NEO
+/* Historique des référents NEO */
 CREATE TABLE contractor_referents (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   contractor_id INT UNSIGNED NOT NULL,
@@ -219,7 +219,7 @@ CREATE TABLE contractor_workers (
   CONSTRAINT fk_cw_ref FOREIGN KEY (referent_user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Intervention (regroupe une équipe de travailleurs d'une même entreprise)
+/* Intervention (regroupe une équipe de travailleurs d'une même entreprise) */
 CREATE TABLE contractor_interventions (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   reference VARCHAR(30) NOT NULL UNIQUE,
@@ -269,9 +269,9 @@ CREATE TABLE contractor_authorizations (
   CONSTRAINT chk_ca_dates CHECK (end_date >= start_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- Visiteurs et visites
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Visiteurs et visites */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE visitors (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -383,7 +383,7 @@ CREATE TABLE visit_participants (
   CONSTRAINT fk_vpart_vis FOREIGN KEY (visitor_id) REFERENCES visitors(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Avis des services (DI -> Sécurité -> QHSE). Un avis rendu n'est jamais modifié.
+/* Avis des services (DI -> Sécurité -> QHSE). Un avis rendu n'est jamais modifié. */
 CREATE TABLE visit_approvals (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   visit_request_id INT UNSIGNED NOT NULL,
@@ -478,7 +478,7 @@ CREATE TABLE communication_tasks (
   CONSTRAINT fk_ct_vr FOREIGN KEY (visit_request_id) REFERENCES visit_requests(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Visites spontanées (module 3)
+/* Visites spontanées (module 3) */
 CREATE TABLE spontaneous_visits (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   reference VARCHAR(30) NOT NULL UNIQUE,
@@ -518,7 +518,7 @@ CREATE TABLE mail_deposits (
   CONSTRAINT fk_md_user FOREIGN KEY (received_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Autorisations par zone (visiteur, visite, visite spontanée ou autorisation prestataire)
+/* Autorisations par zone (visiteur, visite, visite spontanée ou autorisation prestataire) */
 CREATE TABLE access_permissions (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   zone_id INT UNSIGNED NOT NULL,
@@ -544,9 +544,9 @@ CREATE TABLE access_permissions (
   CONSTRAINT chk_ap_dates CHECK (valid_to >= valid_from)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- Véhicules, badges, mouvements
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Véhicules, badges, mouvements */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE vehicles (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -632,7 +632,7 @@ CREATE TABLE visitor_movements (
   CONSTRAINT chk_mv_person CHECK ((person_type = 'visiteur' AND visitor_id IS NOT NULL) OR (person_type = 'travailleur' AND worker_id IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Corrections historisées des mouvements (l'enregistrement initial reste lisible)
+/* Corrections historisées des mouvements (l'enregistrement initial reste lisible) */
 CREATE TABLE movement_corrections (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   movement_id INT UNSIGNED NOT NULL,
@@ -708,9 +708,9 @@ CREATE TABLE zone_access_logs (
   CONSTRAINT fk_zal_agent FOREIGN KEY (agent_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- Livraisons
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Livraisons */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE deliveries (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -750,9 +750,9 @@ CREATE TABLE delivery_receipts (
   CONSTRAINT fk_dr_user FOREIGN KEY (received_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- QHSE
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* QHSE */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE qhse_records (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -801,9 +801,9 @@ CREATE TABLE inductions (
   CONSTRAINT fk_ind_user FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- Incidents
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Incidents */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE incidents (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -867,9 +867,9 @@ CREATE TABLE incident_updates (
   CONSTRAINT fk_iu_user FOREIGN KEY (updated_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------------------
--- Notifications et audit
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Notifications et audit */
+/* --------------------------------------------------------------------- */
 
 CREATE TABLE notifications (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -907,14 +907,16 @@ CREATE TABLE audit_logs (
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- ---------------------------------------------------------------------
--- Protection de l'historique (aucune suppression / altération possible)
--- ---------------------------------------------------------------------
-CREATE TRIGGER trg_audit_no_update BEFORE UPDATE ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Journal d''audit non modifiable';
-CREATE TRIGGER trg_audit_no_delete BEFORE DELETE ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Journal d''audit non effaçable';
-CREATE TRIGGER trg_mv_no_delete BEFORE DELETE ON visitor_movements FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les mouvements d''accès ne peuvent pas être supprimés';
-CREATE TRIGGER trg_va_no_delete BEFORE DELETE ON visit_approvals FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les avis ne peuvent pas être supprimés';
-CREATE TRIGGER trg_vd_no_delete BEFORE DELETE ON visit_derogations FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les dérogations ne peuvent pas être supprimées';
-CREATE TRIGGER trg_vd_no_update BEFORE UPDATE ON visit_derogations FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les dérogations ne peuvent pas être modifiées';
-CREATE TRIGGER trg_va_no_rewrite BEFORE UPDATE ON visit_approvals FOR EACH ROW BEGIN IF OLD.status <> 'en_attente' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Un avis rendu ne peut pas être modifié'; END IF; END;
-CREATE TRIGGER trg_mc_no_delete BEFORE DELETE ON movement_corrections FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les corrections historisées ne peuvent pas être supprimées';
+/* --------------------------------------------------------------------- */
+/* Protection de l'historique (aucune suppression / altération possible) */
+/* --------------------------------------------------------------------- */
+DELIMITER $$
+CREATE TRIGGER trg_audit_no_update BEFORE UPDATE ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Journal d''audit non modifiable' $$
+CREATE TRIGGER trg_audit_no_delete BEFORE DELETE ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Journal d''audit non effaçable' $$
+CREATE TRIGGER trg_mv_no_delete BEFORE DELETE ON visitor_movements FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les mouvements d''accès ne peuvent pas être supprimés' $$
+CREATE TRIGGER trg_va_no_delete BEFORE DELETE ON visit_approvals FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les avis ne peuvent pas être supprimés' $$
+CREATE TRIGGER trg_vd_no_delete BEFORE DELETE ON visit_derogations FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les dérogations ne peuvent pas être supprimées' $$
+CREATE TRIGGER trg_vd_no_update BEFORE UPDATE ON visit_derogations FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les dérogations ne peuvent pas être modifiées' $$
+CREATE TRIGGER trg_va_no_rewrite BEFORE UPDATE ON visit_approvals FOR EACH ROW BEGIN IF OLD.status <> 'en_attente' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Un avis rendu ne peut pas être modifié'; END IF; END $$
+CREATE TRIGGER trg_mc_no_delete BEFORE DELETE ON movement_corrections FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Les corrections historisées ne peuvent pas être supprimées' $$
+DELIMITER ;

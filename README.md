@@ -47,6 +47,10 @@ Application web de gestion des visiteurs, des prestataires et du contrôle d'acc
    php Database\install.php --admin-password="VotreMotDePasse#2026"
    ```
    Ajouter `--demo` pour charger des données de démonstration.
+   **Import manuel (phpMyAdmin / HeidiSQL)**, si vous ne pouvez pas utiliser `install.php` :
+   1. Créez la base `neo_visiteurs`, interclassement `utf8mb4_unicode_ci`, et sélectionnez-la.
+   2. Importez `Database/schema.sql`, puis `Database/seed.sql`. Utilisez la fonction *Importer* ou *Exécuter un fichier SQL*, et non un copier-coller partiel.
+   3. Si un import précédent a échoué à mi-chemin, supprimez la base et recommencez à l'étape 1 : les tables déjà créées provoqueraient l'erreur « Table already exists ».
 5. Ouvrir `http://localhost/NEO-VISITEURS/` et se connecter avec `superadmin`.
 
 Comptes créés : `superadmin, admin, dg, di, chefsecu, agent1, qhse, assistante, com, rh, maint` — mot de passe initial `Neo@2026!`, **changement obligatoire à la première connexion**. Désactivez ou supprimez les comptes inutiles avant la mise en production.

@@ -1,13 +1,13 @@
--- =====================================================================
--- NEO VISITEURS - Données de référence initiales
--- Mot de passe des comptes de démonstration : Neo@2026!
--- (changement obligatoire à la première connexion)
--- =====================================================================
+/* --------------------------------------------------------------------- */
+/* NEO VISITEURS - Données de référence initiales */
+/* Mot de passe des comptes de démonstration : Neo@2026! */
+/* (changement obligatoire à la première connexion) */
+/* --------------------------------------------------------------------- */
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- Services et départements
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Services et départements */
+/* --------------------------------------------------------------------- */
 INSERT INTO departments (code, name) VALUES
 ('DG',   'Direction Générale'),
 ('DI',   'Direction Industrielle'),
@@ -25,9 +25,9 @@ INSERT INTO departments (code, name) VALUES
 ('COMM', 'Direction Commerciale'),
 ('DSI',  'Informatique (DSI)');
 
--- ---------------------------------------------------------------------
--- Permissions
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Permissions */
+/* --------------------------------------------------------------------- */
 INSERT INTO permissions (code, module, label) VALUES
 ('dashboard.view','Tableau de bord','Consulter le tableau de bord'),
 ('visits.view','Visites programmées','Consulter les demandes de visite'),
@@ -88,9 +88,9 @@ INSERT INTO permissions (code, module, label) VALUES
 ('audit.view','Journal d''audit','Consulter le journal d''audit'),
 ('remote.access','Sécurité','Accès distant (HTTPS + double authentification)');
 
--- ---------------------------------------------------------------------
--- Rôles
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Rôles */
+/* --------------------------------------------------------------------- */
 INSERT INTO roles (code, name, description, is_system) VALUES
 ('SUPERADMIN','Superadministrateur','Configuration technique et globale',1),
 ('ADMIN','Administrateur','Administration fonctionnelle',1),
@@ -106,11 +106,11 @@ INSERT INTO roles (code, name, description, is_system) VALUES
 ('REFERENT','Référent prestataire','Suivi des travailleurs affectés',1),
 ('CONSULT','Consultation','Consultation selon habilitation',1);
 
--- Superadministrateur : toutes les permissions
+/* Superadministrateur : toutes les permissions */
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'SUPERADMIN';
 
--- Administrateur : tout sauf décisions métier réservées
+/* Administrateur : tout sauf décisions métier réservées */
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
 WHERE r.code = 'ADMIN' AND p.code NOT IN ('visits.decide','visits.derogate','visits.opinion.di','visits.opinion.sec','visits.opinion.qhse','spontaneous.decide','admin.backup','remote.access');
@@ -184,14 +184,14 @@ SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code IN (
  'deliveries.view','incidents.view','reports.view','notifications.view')
 WHERE r.code = 'CONSULT';
 
--- Accès distant (31.2) : responsables habilités uniquement, avec double authentification
+/* Accès distant (31.2) : responsables habilités uniquement, avec double authentification */
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code = 'remote.access'
 WHERE r.code IN ('DG','DI','SEC_RESP','QHSE');
 
--- ---------------------------------------------------------------------
--- Catégories de visiteurs (classification DG)
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Catégories de visiteurs (classification DG) */
+/* --------------------------------------------------------------------- */
 INSERT INTO visit_categories (code, name, protocol_level) VALUES
 ('AUT_GOUV','Autorités gouvernementales',1),
 ('AUT_ADM','Autorités administratives',1),
@@ -206,9 +206,9 @@ INSERT INTO visit_categories (code, name, protocol_level) VALUES
 ('ORDINAIRE','Visiteurs ordinaires',4),
 ('AUTRE','Autres',4);
 
--- ---------------------------------------------------------------------
--- Zones du site industriel
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Zones du site industriel */
+/* --------------------------------------------------------------------- */
 INSERT INTO zones (code, name, access_level, conditions) VALUES
 ('ADM','Zone administrative','general',NULL),
 ('PROD','Zone de production','restreint','Induction QHSE et EPI complets obligatoires. Accompagnement permanent.'),
@@ -219,9 +219,9 @@ INSERT INTO zones (code, name, access_level, conditions) VALUES
 ('EXPE','Zone d''expédition','controle','Gilet haute visibilité obligatoire.'),
 ('REGL','Zone réglementée','specifique','Autorisation spécifique de la Direction Industrielle et du QHSE.');
 
--- ---------------------------------------------------------------------
--- Badges physiques
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Badges physiques */
+/* --------------------------------------------------------------------- */
 INSERT INTO badges (number, category, location) VALUES
 ('V-001','visiteur','Poste de garde principal'),('V-002','visiteur','Poste de garde principal'),('V-003','visiteur','Poste de garde principal'),
 ('V-004','visiteur','Poste de garde principal'),('V-005','visiteur','Poste de garde principal'),('V-006','visiteur','Poste de garde principal'),
@@ -232,9 +232,9 @@ INSERT INTO badges (number, category, location) VALUES
 ('VIP-01','vip','Accueil Direction Générale'),('VIP-02','vip','Accueil Direction Générale'),('VIP-03','vip','Accueil Direction Générale'),
 ('T-001','temporaire','Poste de garde logistique'),('T-002','temporaire','Poste de garde logistique');
 
--- ---------------------------------------------------------------------
--- Paramètres généraux
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Paramètres généraux */
+/* --------------------------------------------------------------------- */
 INSERT INTO system_settings (setting_key, setting_value, description) VALUES
 ('company_name','NEO INDUSTRY SA','Raison sociale affichée sur les documents'),
 ('company_address','Zone Industrielle, Douala - Cameroun','Adresse figurant sur les notes officielles'),
@@ -250,9 +250,9 @@ INSERT INTO system_settings (setting_key, setting_value, description) VALUES
 ('data_retention_months','60','Durée de conservation des historiques (à valider par NEO INDUSTRY SA)'),
 ('privacy_notice','Les informations collectées sont utilisées exclusivement pour la sécurité du site de NEO INDUSTRY SA. Vous disposez d''un droit d''accès et de rectification auprès du Service Sécurité.','Mention d''information des personnes concernées');
 
--- ---------------------------------------------------------------------
--- Comptes de démonstration (mot de passe : Neo@2026!)
--- ---------------------------------------------------------------------
+/* --------------------------------------------------------------------- */
+/* Comptes de démonstration (mot de passe : Neo@2026!) */
+/* --------------------------------------------------------------------- */
 SET @pwd = '$argon2id$v=19$m=65536,t=4,p=1$a1BGdEtuVHVFWnNGMFFJeA$WeWV2H56VxRIS/3v1xc6twn3BdBsCB6shSSnJFRbnfU';
 
 INSERT INTO users (username, password_hash, full_name, email, department_id, job_title, must_change_password) VALUES

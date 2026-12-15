@@ -51,17 +51,37 @@ echo "✔ Base « $dbName » prête\n";
 /** Exécute un fichier SQL (instructions terminées par « ; » en fin de ligne). */
 function run_sql_file(PDO $pdo, string $file): int
 {
-    $sql = (string) file_get_contents($file);
-    $sql = preg_replace('/^\s*--.*$/m', '', $sql);
+    // Découpage compatible avec les fichiers importables dans phpMyAdmin / HeidiSQL / mysql :
+    // commentaires /* */ ou --, directive DELIMITER pour les déclencheurs.
+    $delimiter = ';';
+    $buffer = '';
     $n = 0;
-    foreach (preg_split('/;\s*\R/', $sql) as $stmt) {
-        $stmt = trim($stmt);
-        if ($stmt === '') {
+    $exec = function (string $stmt) use ($pdo, &$n): void {
+        $stmt = trim(preg_replace('#/\*.*?\*/#s', '', $stmt) ?? '');
+        if ($stmt !== '') {
+            $pdo->exec($stmt);
+            $n++;
+        }
+    };
+    foreach (preg_split('/\R/', (string) file_get_contents($file)) as $line) {
+        $trim = trim($line);
+        if ($buffer === '' && ($trim === '' || str_starts_with($trim, '--'))) {
             continue;
         }
-        $pdo->exec(rtrim($stmt, ';'));
-        $n++;
+        if (preg_match('/^DELIMITER\s+(\S+)$/i', $trim, $m)) {
+            $exec($buffer);
+            $buffer = '';
+            $delimiter = $m[1];
+            continue;
+        }
+        if (str_ends_with($trim, $delimiter)) {
+            $exec($buffer . substr($trim, 0, -strlen($delimiter)));
+            $buffer = '';
+        } else {
+            $buffer .= $line . "\n";
+        }
     }
+    $exec($buffer);
     return $n;
 }
 
