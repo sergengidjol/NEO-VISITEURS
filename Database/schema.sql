@@ -127,7 +127,7 @@ CREATE TABLE system_settings (
 CREATE TABLE reference_sequences (
   prefix VARCHAR(10) NOT NULL,
   year SMALLINT UNSIGNED NOT NULL,
-  last_value INT UNSIGNED NOT NULL DEFAULT 0,
+  seq_value INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (prefix, year)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

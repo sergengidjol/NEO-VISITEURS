@@ -47,8 +47,14 @@ function mysql_options_file(): string
 /** Crée une sauvegarde complète. Retourne la liste des fichiers produits. */
 function backup_create(bool $withUploads = true): array
 {
-    $stamp = date('Ymd-His');
     $dir = backup_dir();
+    // Nom unique : ne jamais écraser une sauvegarde existante (deux sauvegardes dans la même seconde,
+    // ou sauvegarde de sécurité prise juste avant la restauration du fichier du même horodatage).
+    $base = date('Ymd-His');
+    $stamp = $base;
+    for ($i = 2; file_exists("$dir/neo_visiteurs-db-$stamp.sql.gz") || file_exists("$dir/neo_visiteurs-fichiers-$stamp.zip"); $i++) {
+        $stamp = "$base-$i";
+    }
     $sqlFile = $dir . "/neo_visiteurs-db-$stamp.sql.gz";
     $opt = mysql_options_file();
     try {
@@ -107,7 +113,7 @@ function backup_list(): array
 /** Chemin sûr d'un fichier de sauvegarde (aucune traversée de répertoire). */
 function backup_path(string $name): string
 {
-    if (!preg_match('/^neo_visiteurs-(db|fichiers)-\d{8}-\d{6}\.(sql\.gz|zip)$/', $name)) {
+    if (!preg_match('/^neo_visiteurs-(db|fichiers)-\d{8}-\d{6}(-\d{1,3})?\.(sql\.gz|zip)$/', $name)) {
         throw new BusinessRuleException('Nom de sauvegarde invalide.');
     }
     $p = backup_dir() . '/' . $name;

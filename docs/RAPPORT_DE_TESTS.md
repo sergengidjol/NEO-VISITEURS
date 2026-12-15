@@ -1,6 +1,6 @@
 # Rapport de tests – NEO VISITEURS
 
-- Date d'exécution : 15/12/2026 02:43
+- Date d'exécution : 15/12/2026 12:32
 - Version : 1.0.0
 - Environnement : PHP 8.3.6, 10.11.14-MariaDB-0ubuntu0.24.04.1
 - Base de test : `neo_visiteurs_test` (recréée à chaque exécution)
@@ -75,6 +75,22 @@ Déploiement vérifié sous Apache 2.4 en sous-dossier `/NEO-VISITEURS/` avec le
 - l'application fonctionne : connexion, navigation, export XLSX ;
 - `.env`, `Config/`, `Uploads/`, `Database/`, `Modules/`, `vendor/`, `storage/`, `.git`, `cron.php` et `composer.json` répondent tous 403 ;
 - les en-têtes CSP, `X-Frame-Options` et `nosniff` sont présents.
+
+### Compatibilité MySQL 8 (serveur de Laragon)
+
+Tests repris sur **MySQL 8.0.46**, en mode strict par défaut (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`), en plus de MariaDB 10.11 :
+
+- import direct de `schema.sql` puis `seed.sql` : réussi ;
+- `install.php` : réussi ;
+- recette : 25/25 conformes ;
+- parcours bout en bout : 54/54 ;
+- 146 pages et exports parcourus avec 4 profils, sans erreur ;
+- sauvegarde, dégradation puis restauration : base revenue à l'identique.
+
+Corrections apportées :
+
+- **Mot réservé.** La colonne `reference_sequences.last_value`, mot réservé de MySQL 8, a été renommée `seq_value`. Elle bloquait l'import du schéma (erreur 1064).
+- **Collision de noms de sauvegarde.** Les sauvegardes prises dans la même seconde reçoivent désormais un suffixe (`-2`, `-3`…). Auparavant, la sauvegarde de sécurité prise juste avant une restauration pouvait écraser le fichier à restaurer.
 
 ### Points restant à vérifier sur site
 

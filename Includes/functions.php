@@ -122,10 +122,10 @@ function next_reference(string $prefix): string
 {
     return tx(function () use ($prefix) {
         $year = (int) date('Y');
-        q('INSERT INTO reference_sequences (prefix, year, last_value) VALUES (?, ?, 0)
-           ON DUPLICATE KEY UPDATE last_value = last_value', [$prefix, $year]);
-        $v = (int) val('SELECT last_value FROM reference_sequences WHERE prefix = ? AND year = ? FOR UPDATE', [$prefix, $year]) + 1;
-        q('UPDATE reference_sequences SET last_value = ? WHERE prefix = ? AND year = ?', [$v, $prefix, $year]);
+        q('INSERT INTO reference_sequences (prefix, year, seq_value) VALUES (?, ?, 0)
+           ON DUPLICATE KEY UPDATE seq_value = seq_value', [$prefix, $year]);
+        $v = (int) val('SELECT seq_value FROM reference_sequences WHERE prefix = ? AND year = ? FOR UPDATE', [$prefix, $year]) + 1;
+        q('UPDATE reference_sequences SET seq_value = ? WHERE prefix = ? AND year = ?', [$v, $prefix, $year]);
         return sprintf('%s-%d-%04d', $prefix, $year, $v);
     });
 }
