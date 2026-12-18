@@ -13,23 +13,26 @@ if (is_post()) {
     switch ($action) {
         case 'save':
             require_perm('visits.create');
-            $data = visit_validate_input();
-            if ($id) {
-                $v = visit_get($id);
-                if (!in_array($v['status'], ['brouillon', 'complement_demande'], true)) {
-                    throw new BusinessRuleException('Seule une demande en brouillon ou en complément peut être modifiée.');
+            $id = tx(function () use ($id, $uid) {
+                $data = visit_validate_input();
+                if ($id) {
+                    $v = visit_get($id);
+                    if (!in_array($v['status'], ['brouillon', 'complement_demande'], true)) {
+                        throw new BusinessRuleException('Seule une demande en brouillon ou en complément peut être modifiée.');
+                    }
+                    update('visit_requests', $data, 'id = ?', [$id]);
+                    audit('modification', 'Visites programmées', 'visit_request', $id, array_intersect_key($v, $data), $data);
+                } else {
+                    $id = visit_create($data, $uid);
                 }
-                update('visit_requests', $data, 'id = ?', [$id]);
-                audit('modification', 'Visites programmées', 'visit_request', $id, array_intersect_key($v, $data), $data);
-            } else {
-                $id = visit_create($data, $uid);
-            }
-            foreach (['official_letter' => 'official_letter_path', 'participants_list' => 'participants_list_path'] as $field => $col) {
-                if ($f = store_upload($field, 'documents/visites')) {
-                    update('visit_requests', [$col => $f['path']], 'id = ?', [$id]);
-                    audit('piece_jointe', 'Visites programmées', 'visit_request', $id, null, [$col => $f['name']]);
-                }
-            }
+                foreach (['official_letter' => 'official_letter_path', 'participants_list' => 'participants_list_path'] as $field => $col) {
+                    if ($f = store_upload($field, 'documents/visites')) {
+                        update('visit_requests', [$col => $f['path']], 'id = ?', [$id]);
+                        audit('piece_jointe', 'Visites programmées', 'visit_request', $id, null, [$col => $f['name']]);
+                    }
+               }
+                return $id;
+            });
             flash('success', 'Demande enregistrée.');
             redirect('visits', ['action' => 'view', 'id' => $id]);
 

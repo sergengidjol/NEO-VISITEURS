@@ -24,7 +24,7 @@
 
 1. Menu **Entrées / sorties → Enregistrer une entrée**.
 2. Rechercher la personne (nom, numéro de pièce, référence de visite). Seules les visites autorisées du jour sont proposées.
-3. Vérifier la pièce d'identité et la photo ; prendre la photo si elle manque (**Identification**, bouton *Caméra*, puis *Capturer*).
+3. Vérifier la pièce d'identité et la photo ; prendre la photo si elle manque (**Identification**, bouton *Activer la caméra*, puis *Capturer*). Si la caméra est indisponible, le cadre photo explique pourquoi. Le bouton *Importer une photo* permet alors de joindre une image.
 4. Choisir le point d'entrée et le badge disponible, valider.
 5. Pour une délégation, utiliser l'**entrée groupée** : cocher les membres présents. L'application refuse de dépasser l'effectif autorisé.
 

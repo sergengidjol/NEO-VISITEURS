@@ -10,23 +10,27 @@ if (is_post()) {
     switch ($action) {
         case 'save':
             require_perm('spontaneous.create');
-            $visitorId = input_int('visitor_id');
-            $visitorId = visitor_save([
-                'first_name' => input('first_name'), 'last_name' => input('last_name'), 'organization' => input('organization'),
-                'phone' => input('phone'), 'id_type' => input('id_type'), 'id_number' => input('id_number'),
-                'without_id' => input('without_id'), 'without_id_justification' => input('without_id_justification'),
-            ], $uid, $visitorId);
-            $svId = spontaneous_create($visitorId, [
-                'motif' => input('motif'), 'motif_details' => input('motif_details'), 'department_id' => input_int('department_id'),
-                'person_sought' => input('person_sought'), 'transport_mode' => input('transport_mode', 'pieton'), 'vehicle_plate' => input('vehicle_plate'),
-                'mail' => [
-                    'nature' => input('mail_nature'), 'recipient' => input('mail_recipient'), 'mail_reference' => input('mail_reference'),
-                    'subject' => input('mail_subject'), 'attachments_count' => input_int('mail_attachments'), 'deposit_confirmed' => input('mail_confirmed'),
-                ],
-            ], $uid);
-            if ($photo = input('photo_data')) {
-                identification_save_photo('visitor', $visitorId, $photo, $uid);
-            }
+            // Fiche visiteur, visite et photo : tout ou rien (aucune visite enregistrée à moitié en cas d'erreur)
+            $svId = tx(function () use ($uid) {
+                $visitorId = input_int('visitor_id');
+                $visitorId = visitor_save([
+                    'first_name' => input('first_name'), 'last_name' => input('last_name'), 'organization' => input('organization'),
+                    'phone' => input('phone'), 'id_type' => input('id_type'), 'id_number' => input('id_number'),
+                    'without_id' => input('without_id'), 'without_id_justification' => input('without_id_justification'),
+                ], $uid, $visitorId);
+                $svId = spontaneous_create($visitorId, [
+                    'motif' => input('motif'), 'motif_details' => input('motif_details'), 'department_id' => input_int('department_id'),
+                    'person_sought' => input('person_sought'), 'transport_mode' => input('transport_mode', 'pieton'), 'vehicle_plate' => input('vehicle_plate'),
+                    'mail' => [
+                        'nature' => input('mail_nature'), 'recipient' => input('mail_recipient'), 'mail_reference' => input('mail_reference'),
+                        'subject' => input('mail_subject'), 'attachments_count' => input_int('mail_attachments'), 'deposit_confirmed' => input('mail_confirmed'),
+                    ],
+                ], $uid);
+                if ($photo = input('photo_data')) {
+                    identification_save_photo('visitor', $visitorId, $photo, $uid);
+                }
+                return $svId;
+            });
             flash('success', 'Visite enregistrée. Le service sollicité a été notifié.');
             redirect('spontaneous', ['action' => 'view', 'id' => $svId]);
 

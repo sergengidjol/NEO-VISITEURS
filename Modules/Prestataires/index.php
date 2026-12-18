@@ -55,17 +55,20 @@ if (is_post()) {
                 'external_manager' => input('external_manager'), 'referent_user_id' => input_int('referent_user_id') ?? $c['referent_user_id'],
                 'intervention_start' => input_date('intervention_start'), 'intervention_end' => input_date('intervention_end'), 'notes' => input('notes'),
             ];
-            if ($id) {
-                $old = worker_get($id);
-                update('contractor_workers', $row, 'id = ?', [$id]);
-                audit('modification', 'Prestataires', 'contractor_worker', $id, array_intersect_key($old, $row), $row);
-            } else {
-                $id = insert('contractor_workers', $row + ['created_by' => $uid]);
-                audit('creation', 'Prestataires', 'contractor_worker', $id, null, $row);
-            }
-            if ($photo = input('photo_data')) {
-                identification_save_photo('worker', $id, $photo, $uid);
-            }
+            $id = tx(function () use ($id, $row, $uid) {
+                if ($id) {
+                    $old = worker_get($id);
+                    update('contractor_workers', $row, 'id = ?', [$id]);
+                    audit('modification', 'Prestataires', 'contractor_worker', $id, array_intersect_key($old, $row), $row);
+                } else {
+                    $id = insert('contractor_workers', $row + ['created_by' => $uid]);
+                    audit('creation', 'Prestataires', 'contractor_worker', $id, null, $row);
+                }
+                if ($photo = input('photo_data')) {
+                    identification_save_photo('worker', $id, $photo, $uid);
+                }
+                return $id;
+            });
             flash('success', 'Fiche du travailleur enregistrée.');
             redirect('contractors', ['action' => 'worker', 'id' => $id]);
 

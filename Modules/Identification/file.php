@@ -57,7 +57,7 @@ $abs = $path ? realpath(config('upload_dir') . '/' . $path) : false;
 if (!$abs || !$base || !str_starts_with($abs, $base . DIRECTORY_SEPARATOR) || !is_file($abs)) {
     abort(404, 'Fichier introuvable.');
 }
-$mime ??= (new finfo(FILEINFO_MIME_TYPE))->file($abs);
+$mime ??= detect_mime((string) file_get_contents($abs, false, null, 0, 8192));
 $ext = pathinfo($abs, PATHINFO_EXTENSION);
 $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', pathinfo($name, PATHINFO_FILENAME)) . '.' . $ext;
 if (in_array($kind, ['photo'], true) === false) {

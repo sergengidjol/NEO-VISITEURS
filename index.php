@@ -82,9 +82,5 @@ try {
     remember_old_input();
     redirect_back();
 } catch (Throwable $e) {
-    error_log('[' . date('c') . '] ' . $e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString());
-    if (config('debug')) {
-        abort(500, $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
-    }
-    abort(500, 'Une erreur technique est survenue. Elle a été journalisée.');
+    report_fatal($e);
 }

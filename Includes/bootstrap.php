@@ -25,3 +25,20 @@ error_reporting(E_ALL);
 ini_set('display_errors', config('debug') ? '1' : '0');
 ini_set('log_errors', '1');
 ini_set('error_log', config('storage_dir') . '/logs/php-errors.log');
+
+// Répertoires de travail (absents d'une copie Git neuve : ils ne sont pas versionnés)
+foreach ([config('storage_dir') . '/logs', config('storage_dir') . '/backups', config('upload_dir')] as $dir) {
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0750, true);
+    }
+}
+
+// Erreurs fatales PHP (mémoire, délai, extension manquante…) : journalisées avec une référence
+if (PHP_SAPI !== 'cli') {
+    register_shutdown_function(function (): void {
+        $err = error_get_last();
+        if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+            report_fatal($err);
+        }
+    });
+}

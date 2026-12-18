@@ -168,7 +168,8 @@ function redirect_back(string $fallbackPage = 'dashboard'): never
 {
     $ref = $_SERVER['HTTP_REFERER'] ?? '';
     $parts = parse_url($ref);
-    if ($ref !== '' && ($parts['host'] ?? null) === ($_SERVER['HTTP_HOST'] ?? null) && isset($parts['query'])) {
+    $refHost = isset($parts['host']) ? $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') : null;
+    if ($ref !== '' && $refHost !== null && strcasecmp($refHost, (string) ($_SERVER['HTTP_HOST'] ?? '')) === 0 && isset($parts['query'])) {
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
@@ -288,6 +289,34 @@ function abort(int $code, string $message = ''): never
         . '<div class="container py-5 text-center"><h1 class="display-5">' . $code . '</h1><p class="lead">' . e($title) . '</p>'
         . '<p>' . e($message) . '</p><a class="btn btn-primary" href="index.php">Retour à l\'accueil</a></div></body></html>';
     exit;
+}
+
+/**
+ * Erreur technique : journalisation avec un code de référence, puis page 500.
+ * Le détail technique est affiché en mode débogage, ou à un administrateur connecté depuis le réseau interne,
+ * pour permettre le diagnostic sans consulter les fichiers du serveur.
+ */
+function report_fatal(Throwable|array $e): never
+{
+    $ref = 'ERR-' . date('Ymd-His') . '-' . strtoupper(bin2hex(random_bytes(2)));
+    if ($e instanceof Throwable) {
+        $detail = $e::class . ' : ' . $e->getMessage() . ' (' . str_replace(APP_ROOT . DIRECTORY_SEPARATOR, '', $e->getFile()) . ':' . $e->getLine() . ')';
+        $trace = $e->getTraceAsString();
+    } else {
+        $detail = 'Erreur fatale PHP : ' . $e['message'] . ' (' . str_replace(APP_ROOT . DIRECTORY_SEPARATOR, '', $e['file']) . ':' . $e['line'] . ')';
+        $trace = '';
+    }
+    error_log("[$ref] " . $detail . ' – ' . ($_SERVER['REQUEST_METHOD'] ?? 'CLI') . ' ' . ($_SERVER['REQUEST_URI'] ?? '') . ($trace ? "\n" . $trace : ''));
+    $showDetail = (bool) config('debug');
+    if (!$showDetail) {
+        try {
+            $showDetail = function_exists('user_id') && user_id() && is_internal_network() && can('admin.settings');
+        } catch (Throwable) {
+            $showDetail = false;
+        }
+    }
+    abort(500, 'Une erreur technique est survenue. Référence : ' . $ref . '.'
+        . ($showDetail ? ' Détail : ' . $detail : ' Communiquez cette référence à l\'administrateur.'));
 }
 
 function client_ip(): string
@@ -549,7 +578,42 @@ function random_filename(string $ext): string
 }
 
 /**
- * Enregistre un fichier téléversé : type réel vérifié (finfo), taille limitée,
+ * Type MIME réel d'un contenu, déterminé par sa signature (et non par l'extension ou le navigateur).
+ * Utilise l'extension fileinfo si elle est disponible ; sinon, contrôle des signatures des formats acceptés
+ * (images, PDF, Word, Excel), pour que l'application fonctionne même si fileinfo n'est pas activée.
+ */
+function detect_mime(string $bin): string
+{
+    if (class_exists('finfo')) {
+        try {
+            $m = (new finfo(FILEINFO_MIME_TYPE))->buffer($bin);
+            if (is_string($m) && $m !== '') {
+                return $m;
+            }
+        } catch (Throwable) {
+            // extension présente mais désactivée : signatures ci-dessous
+        }
+    }
+    $img = @getimagesizefromstring($bin);
+    if ($img !== false && !empty($img['mime'])) {
+        return $img['mime'];
+    }
+    if (str_starts_with($bin, '%PDF-')) {
+        return 'application/pdf';
+    }
+    if (str_starts_with($bin, "PK\x03\x04") && str_contains($bin, '[Content_Types].xml')) {
+        if (str_contains($bin, 'word/')) {
+            return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        }
+        if (str_contains($bin, 'xl/')) {
+            return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        }
+    }
+    return 'application/octet-stream';
+}
+
+/**
+ * Enregistre un fichier téléversé : type réel vérifié (signature du contenu), taille limitée,
  * nom aléatoire, répertoire protégé. Retourne [chemin relatif, mime, taille, nom d'origine] ou null.
  */
 function store_upload(string $field, string $subdir, array $allowed = UPLOAD_TYPES_DOCS, ?int $maxSize = null): ?array
@@ -565,17 +629,17 @@ function store_upload(string $field, string $subdir, array $allowed = UPLOAD_TYP
     if ($f['size'] > $maxSize) {
         throw new BusinessRuleException(sprintf('Fichier trop volumineux (maximum %d Mo).', $maxSize / 1048576));
     }
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    $mime = detect_mime((string) file_get_contents($f['tmp_name']));
     if (!isset($allowed[$mime])) {
         throw new BusinessRuleException('Type de fichier non autorisé (' . $mime . ').');
     }
     $rel = trim($subdir, '/') . '/' . date('Y/m') . '/' . random_filename($allowed[$mime]);
     $abs = config('upload_dir') . '/' . $rel;
     if (!is_dir(dirname($abs))) {
-        mkdir(dirname($abs), 0750, true);
+        @mkdir(dirname($abs), 0750, true);
     }
-    if (!move_uploaded_file($f['tmp_name'], $abs)) {
-        throw new BusinessRuleException('Impossible d\'enregistrer le fichier.');
+    if (!@move_uploaded_file($f['tmp_name'], $abs)) {
+        throw new BusinessRuleException('Impossible d\'enregistrer le fichier : le dossier Uploads n\'est pas accessible en écriture (voir Administration → Diagnostic).');
     }
     return ['path' => $rel, 'mime' => $mime, 'size' => (int) $f['size'], 'name' => mb_substr(basename((string) $f['name']), 0, 255)];
 }
@@ -590,16 +654,15 @@ function store_data_url_photo(string $dataUrl, string $subdir): array
     if ($bin === false || strlen($bin) > (int) config('max_photo_size')) {
         throw new BusinessRuleException('Photographie invalide ou trop volumineuse.');
     }
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bin);
+    $mime = detect_mime($bin);
     if (!isset(UPLOAD_TYPES_IMAGES[$mime]) || @getimagesizefromstring($bin) === false) {
         throw new BusinessRuleException('Le contenu transmis n\'est pas une image valide.');
     }
     $rel = trim($subdir, '/') . '/' . date('Y/m') . '/' . random_filename(UPLOAD_TYPES_IMAGES[$mime]);
     $abs = config('upload_dir') . '/' . $rel;
-    if (!is_dir(dirname($abs))) {
-        mkdir(dirname($abs), 0750, true);
+    if ((!is_dir(dirname($abs)) && !@mkdir(dirname($abs), 0750, true) && !is_dir(dirname($abs))) || @file_put_contents($abs, $bin) === false) {
+        throw new BusinessRuleException('Impossible d\'enregistrer la photographie : le dossier Uploads n\'est pas accessible en écriture (voir Administration → Diagnostic).');
     }
-    file_put_contents($abs, $bin);
     return ['path' => $rel, 'mime' => $mime, 'size' => strlen($bin)];
 }
 

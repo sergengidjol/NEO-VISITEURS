@@ -57,6 +57,12 @@ Comptes créés : `superadmin, admin, dg, di, chefsecu, agent1, qhse, assistante
 
 Installation détaillée, configuration HTTPS et serveur Linux : voir [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md).
 
+## En cas de problème
+
+- **« Erreur technique » (500)** : la page donne une référence `ERR-…`. Connectez-vous en `superadmin` depuis le réseau interne, puis ouvrez *Administration → Diagnostic*. Cette page vérifie l'installation et affiche l'erreur correspondante.
+- **La caméra ne s'active pas** : les navigateurs exigent `https://` ou `http://localhost`. Sous Laragon, activez SSL (*Menu → Apache → SSL → Enabled*). Voir [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md) §4.1.
+- **« Forbidden » sur `Database/install.php`** : c'est normal, ce script se lance uniquement en ligne de commande.
+
 ## Tâches planifiées
 
 ```bat

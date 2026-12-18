@@ -10,15 +10,18 @@ if (is_post()) {
     require_perm('vehicles.manage');
     switch ($action) {
         case 'entry':
-            $vmId = vehicle_entry([
-                'plate' => input('plate'), 'vehicle_type' => input('vehicle_type'), 'brand' => input('brand'), 'color' => input('color'),
-                'company' => input('company'), 'category' => input('category'), 'driver_name' => input('driver_name'), 'driver_phone' => input('driver_phone'),
-                'motif' => input('motif'), 'department_id' => input_int('department_id'), 'entry_point' => input('entry_point'), 'observations' => input('observations'),
-            ], $uid);
-            if ($f = store_upload('photo', 'vehicles', UPLOAD_TYPES_IMAGES, (int) config('max_photo_size'))) {
-                $vid = val('SELECT vehicle_id FROM vehicle_movements WHERE id = ?', [$vmId]);
-                update('vehicles', ['photo_path' => $f['path']], 'id = ?', [$vid]);
-            }
+            $vmId = tx(function () use ($uid) {
+                $vmId = vehicle_entry([
+                    'plate' => input('plate'), 'vehicle_type' => input('vehicle_type'), 'brand' => input('brand'), 'color' => input('color'),
+                    'company' => input('company'), 'category' => input('category'), 'driver_name' => input('driver_name'), 'driver_phone' => input('driver_phone'),
+                    'motif' => input('motif'), 'department_id' => input_int('department_id'), 'entry_point' => input('entry_point'), 'observations' => input('observations'),
+                ], $uid);
+                if ($f = store_upload('photo', 'vehicles', UPLOAD_TYPES_IMAGES, (int) config('max_photo_size'))) {
+                    $vid = val('SELECT vehicle_id FROM vehicle_movements WHERE id = ?', [$vmId]);
+                    update('vehicles', ['photo_path' => $f['path']], 'id = ?', [$vid]);
+               }
+                return $vmId;
+            });
             flash('success', 'Entrée du véhicule enregistrée.');
             if (in_array(input('motif'), ['livraison', 'reception', 'expedition'], true) && can('deliveries.create')) {
                 redirect('deliveries', ['action' => 'new', 'vehicle_movement_id' => $vmId]);

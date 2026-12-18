@@ -284,6 +284,7 @@ $tabs = array_filter([
     'settings' => can('admin.settings') ? ['Paramètres', 'sliders'] : null,
     'sessions' => can('admin.users') ? ['Sessions et connexions', 'pc-display'] : null,
     'backups' => can('admin.backup') ? ['Sauvegardes', 'hdd-stack'] : null,
+    'diagnostic' => can('admin.settings') ? ['Diagnostic', 'heart-pulse'] : null,
 ]);
 $current = match ($action) {
     'user', 'new_user' => 'list',
@@ -470,6 +471,31 @@ switch ($action) {
             $h .= '<tr><td><code>' . e($b['name']) . '</code></td><td>' . date('d/m/Y H:i', $b['mtime']) . '</td><td>' . number_format($b['size'] / 1048576, 2, ',', ' ') . ' Mo</td><td><a class="btn btn-sm btn-outline-secondary" href="' . e(url('admin', ['action' => 'download_backup', 'name' => $b['name']])) . '"><i class="bi bi-download"></i></a></td></tr>';
         }
         echo card('Sauvegardes', $h . '</tbody></table>' . (!$list ? empty_state('Aucune sauvegarde.') : ''));
+        break;
+
+    case 'diagnostic':
+        require_perm('admin.settings');
+        $icons = ['ok' => '<i class="bi bi-check-circle-fill text-success"></i>', 'warn' => '<i class="bi bi-exclamation-triangle-fill text-warning"></i>', 'error' => '<i class="bi bi-x-circle-fill text-danger"></i>'];
+        $all = diagnostic_checks();
+        $errors = 0;
+        foreach ($all as $checks) {
+            foreach ($checks as $chk) {
+                $errors += $chk[1] === 'error' ? 1 : 0;
+            }
+        }
+        echo $errors ? '<div class="alert alert-danger"><i class="bi bi-x-circle"></i> ' . $errors . ' point(s) bloquant(s) : corrigez les lignes marquées d\'une croix rouge.</div>'
+            : '<div class="alert alert-success"><i class="bi bi-check-circle"></i> Aucun point bloquant détecté.</div>';
+        foreach ($all as $section => $checks) {
+            $h = '<table class="table table-sm align-middle mb-0"><tbody>';
+            foreach ($checks as [$label, $state, $detail, $fix]) {
+                $h .= '<tr><td style="width:2rem">' . $icons[$state] . '</td><td style="width:30%">' . e($label) . '</td><td class="small">' . e($detail)
+                    . ($state !== 'ok' && $fix ? '<div class="text-danger-emphasis mt-1"><i class="bi bi-wrench"></i> ' . e($fix) . '</div>' : '') . '</td></tr>';
+            }
+            echo card(e($section), $h . '</tbody></table>', '', 'mb-3');
+        }
+        $log = diagnostic_log_tail();
+        echo card('<i class="bi bi-bug"></i> Dernières erreurs techniques <small class="text-muted">(storage/logs/php-errors.log)</small>',
+            $log !== '' ? '<pre class="small mb-0" style="max-height:28rem;overflow:auto;white-space:pre-wrap">' . e($log) . '</pre>' : empty_state('Aucune erreur journalisée.'));
         break;
 
     default: // list

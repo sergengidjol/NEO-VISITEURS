@@ -93,6 +93,30 @@ Comportement de l'application :
 
 Si un reverse proxy est placé devant Apache, s'assurer que l'adresse IP du client réel est transmise à PHP (module `mod_remoteip`), sinon tous les accès paraîtront internes.
 
+### 4.1 Caméra des postes de garde
+
+Les navigateurs n'autorisent la webcam que sur une adresse sécurisée : `https://…`, ou `http://localhost`. Avec une adresse comme `http://neo-visiteurs.cm`, la caméra est bloquée par le navigateur, même si le serveur tourne sur le même poste.
+
+- **Laragon** :
+  1. Ouvrez *Menu → Apache → SSL → Enabled*. Laragon crée le certificat et l'hôte `https://neo-visiteurs.cm`.
+  2. Faites approuver ce certificat par le poste. Pour cela, cliquez sur *Menu → Apache → SSL → Add laragon.crt to Trust Store*.
+  3. Mettez `APP_URL=https://neo-visiteurs.cm` dans `.env`.
+- **En production** : utilisez un certificat de l'autorité interne ou un certificat public (§4).
+- **En attendant** : le bouton « Importer une photo » permet de joindre une image prise avec un autre appareil.
+
+### 4.2 Page de diagnostic
+
+*Administration → Diagnostic* (réseau interne, permission `admin.settings`) vérifie :
+- la version de PHP et les extensions requises ;
+- `vendor/`, `.env`, et les droits d'écriture sur `Uploads/` et `storage/` ;
+- la base : version, tables, version du schéma, déclencheurs, données de référence ;
+- `mysqldump` ;
+- l'adresse utilisée pour la caméra.
+
+Elle affiche aussi les dernières erreurs techniques. Chaque ligne en rouge indique comment corriger le problème.
+
+En cas d'« erreur technique », la page affichée donne une **référence** (`ERR-AAAAMMJJ-HHMMSS-XXXX`). Cette même référence se retrouve dans le journal (`storage/logs/php-errors.log`) et dans la page de diagnostic. Un administrateur connecté depuis le réseau interne voit directement la cause de l'erreur.
+
 ## 5. Utilisateurs, rôles et permissions
 
 ### 5.1 Principes

@@ -37,6 +37,8 @@ function camera_widget(bool $withSave = true): string
         . '<button type="button" class="btn btn-outline-primary btn-sm" id="cam-start"><i class="bi bi-camera-video"></i> Activer la caméra</button>'
         . '<button type="button" class="btn btn-primary btn-sm" id="cam-shot" disabled><i class="bi bi-camera"></i> Capturer</button>'
         . '<button type="button" class="btn btn-outline-secondary btn-sm d-none" id="cam-retake"><i class="bi bi-arrow-repeat"></i> Reprendre</button>'
+        . '<label class="btn btn-outline-secondary btn-sm mb-0" title="Choisir une photo enregistrée ou prise avec l\'appareil"><i class="bi bi-image"></i> Importer une photo'
+        . '<input type="file" id="cam-file" accept="image/jpeg,image/png,image/webp" capture="user" class="d-none"></label>'
         . ($withSave ? '<button type="submit" class="btn btn-success btn-sm" id="cam-save" disabled><i class="bi bi-check-lg"></i> Valider et enregistrer</button>'
             : '<button type="button" class="d-none" id="cam-save" disabled></button>')
         . '</div>';
