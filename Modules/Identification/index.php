@@ -21,6 +21,19 @@ if (is_post() && $action === 'save') {
     redirect('identification', ['action' => 'capture', 'type' => $type, 'id' => $id]);
 }
 
+if (is_post() && in_array($action, ['delete_photo', 'set_current'], true)) {
+    require_perm('identification.capture');
+    $photoId = (int) input_int('photo_id');
+    if ($action === 'delete_photo') {
+        identification_delete_photo($type, (int) $id, $photoId, $uid);
+        flash('success', 'Photographie supprimée. La suppression est tracée dans le journal d\'audit.');
+    } else {
+        identification_set_current($type, (int) $id, $photoId, $uid);
+        flash('success', 'Photographie définie comme photo de la fiche.');
+    }
+    redirect('identification', ['action' => 'capture', 'type' => $type, 'id' => $id]);
+}
+
 if ($action === 'capture') {
     $person = $type === 'worker' ? worker_get((int) $id) : visitor_get((int) $id);
     $history = can('identification.view') ? all('SELECT p.*, u.full_name FROM visitor_photos p LEFT JOIN users u ON u.id = p.taken_by WHERE ' . ($type === 'worker' ? 'p.worker_id' : 'p.visitor_id') . ' = ? ORDER BY p.created_at DESC', [$id]) : [];
@@ -40,9 +53,20 @@ if ($action === 'capture') {
       <div class="col-lg-5">
         <?php
         $h = '<div class="row g-2">';
+        $canEdit = can('identification.capture');
         foreach ($history as $p) {
-            $h .= '<div class="col-6"><img src="' . e(file_url('photo', (int) $p['id'])) . '" class="img-fluid rounded border' . ((int) $person['current_photo_id'] === (int) $p['id'] ? ' border-3 border-success' : '') . '" alt="Photo">'
-                . '<div class="small text-muted">' . fmt_dt($p['created_at']) . ' – ' . e($p['full_name']) . '</div></div>';
+            $pid = (int) $p['id'];
+            $isCurrent = (int) $person['current_photo_id'] === $pid;
+            $act = fn (string $a) => url('identification', ['action' => $a, 'type' => $type, 'id' => $id]);
+            $h .= '<div class="col-6"><img src="' . e(file_url('photo', $pid)) . '" class="img-fluid rounded border' . ($isCurrent ? ' border-3 border-success' : '') . '" alt="Photo">'
+                . '<div class="small text-muted">' . fmt_dt($p['created_at']) . ' – ' . e($p['full_name']) . '</div>'
+                . ($isCurrent ? '<span class="badge bg-success">Photo de la fiche</span> ' : '')
+                . ($canEdit ? '<div class="d-flex flex-wrap gap-1 mt-1">'
+                    . (!$isCurrent ? post_button($act('set_current'), 'Utiliser', ['photo_id' => $pid], 'btn-outline-success btn-sm', null, 'check2-circle') : '')
+                    . post_button($act('delete_photo'), 'Supprimer', ['photo_id' => $pid], 'btn-outline-danger btn-sm',
+                        'Supprimer définitivement cette photographie ?' . ($isCurrent ? ' C\'est la photo de la fiche : la plus récente des autres photos la remplacera.' : ''), 'trash')
+                    . '</div>' : '')
+                . '</div>';
         }
         echo card('Photographies historiques', $history ? $h . '</div>' : empty_state('Aucune photographie.', 'camera'));
         ?>

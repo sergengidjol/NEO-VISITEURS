@@ -28,6 +28,58 @@ function identification_save_photo(string $type, int $id, string $dataUrl, int $
     });
 }
 
+/** Photo d'une fiche donnée (contrôle que la photo appartient bien à cette personne). */
+function identification_photo_of(string $type, int $personId, int $photoId): array
+{
+    $col = $type === 'worker' ? 'worker_id' : 'visitor_id';
+    $p = one("SELECT * FROM visitor_photos WHERE id = ? AND $col = ?", [$photoId, $personId]);
+    if (!$p) {
+        throw new BusinessRuleException('Photographie introuvable pour cette fiche.');
+    }
+    return $p;
+}
+
+/** Désigne la photographie affichée sur la fiche (badge, contrôle d'accès). */
+function identification_set_current(string $type, int $personId, int $photoId, int $userId): void
+{
+    identification_photo_of($type, $personId, $photoId);
+    $table = $type === 'worker' ? 'contractor_workers' : 'visitors';
+    $old = val("SELECT current_photo_id FROM `$table` WHERE id = ?", [$personId]);
+    update($table, ['current_photo_id' => $photoId], 'id = ?', [$personId]);
+    audit('photo_principale', 'Identification', $type, $personId, ['photo_id' => $old], ['photo_id' => $photoId]);
+}
+
+/**
+ * Supprime une photographie (ratée, floue, mauvaise personne…) : fichier effacé du disque,
+ * suppression tracée dans le journal d'audit. Si c'était la photo de la fiche, la plus récente
+ * des photos restantes la remplace.
+ */
+function identification_delete_photo(string $type, int $personId, int $photoId, int $userId): void
+{
+    $table = $type === 'worker' ? 'contractor_workers' : 'visitors';
+    $col = $type === 'worker' ? 'worker_id' : 'visitor_id';
+    $file = tx(function () use ($type, $personId, $photoId, $userId, $table, $col) {
+        $p = identification_photo_of($type, $personId, $photoId);
+        $current = (int) val("SELECT current_photo_id FROM `$table` WHERE id = ? FOR UPDATE", [$personId]);
+        $replacement = null;
+        if ($current === $photoId) {
+            $replacement = val("SELECT id FROM visitor_photos WHERE $col = ? AND id <> ? ORDER BY created_at DESC, id DESC LIMIT 1", [$personId, $photoId]) ?: null;
+            update($table, ['current_photo_id' => $replacement], 'id = ?', [$personId]);
+        }
+        q('DELETE FROM visitor_photos WHERE id = ?', [$photoId]);
+        audit('suppression_photo', 'Identification', $type, $personId,
+            ['photo_id' => $photoId, 'prise_le' => $p['created_at'], 'prise_par' => $p['taken_by'], 'fichier' => basename($p['file_path'])],
+            ['photo_principale' => $current === $photoId ? $replacement : $current]);
+        return $p['file_path'];
+    });
+    // Effacement physique après validation en base (le fichier n'est jamais supprimé si la base refuse)
+    $base = realpath(config('upload_dir'));
+    $abs = realpath(config('upload_dir') . '/' . $file);
+    if ($base && $abs && str_starts_with($abs, $base . DIRECTORY_SEPARATOR) && is_file($abs)) {
+        @unlink($abs);
+    }
+}
+
 /** Widget de capture (API MediaDevices) – nécessite Assets/js/camera.js */
 function camera_widget(bool $withSave = true): string
 {

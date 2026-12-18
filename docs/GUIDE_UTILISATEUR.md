@@ -28,6 +28,19 @@
 4. Choisir le point d'entrée et le badge disponible, valider.
 5. Pour une délégation, utiliser l'**entrée groupée** : cocher les membres présents. L'application refuse de dépasser l'effectif autorisé.
 
+### 2.1 bis Gérer les photographies d'une personne
+
+Dans **Identification**, ouvrez la fiche de la personne. Le panneau *Photographies historiques* propose, sous chaque photo :
+- **Utiliser** : cette photo devient la photo de la fiche ;
+- **Supprimer** : la photo est effacée définitivement (après confirmation), par exemple si elle est floue, noire ou s'il s'agit de la mauvaise personne. Si c'était la photo de la fiche, la plus récente des autres photos la remplace. Chaque suppression est inscrite au journal d'audit.
+
+**Image noire avec une caméra barrée** : la webcam est coupée au niveau du poste, pas par l'application. Vérifiez :
+- le cache de confidentialité de la webcam ;
+- la touche « caméra » du clavier (souvent F8 ou F10) ;
+- *Paramètres Windows → Confidentialité et sécurité → Caméra*.
+
+L'application signale ce cas et refuse de capturer une photo noire. Si le poste a plusieurs caméras, une liste permet de choisir celle à utiliser.
+
 ### 2.2 Visiteur spontané
 
 1. **Visites spontanées → Nouvelle visite** : identité, pièce, motif, service sollicité, personne recherchée, photo.

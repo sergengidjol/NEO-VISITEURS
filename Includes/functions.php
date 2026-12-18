@@ -679,9 +679,44 @@ function file_url(string $kind, int $id, bool $download = false): string
     return url('file', ['kind' => $kind, 'id' => $id, 'dl' => $download ? 1 : null]);
 }
 
+/**
+ * Droit de voir une photographie (29 / 30) : les habilités à l'identification voient toutes les photos ;
+ * un service voit celles des visiteurs qui le concernent (visite spontanée adressée à son service,
+ * participant d'une visite programmée qu'il reçoit) ; un référent voit celles des travailleurs qu'il suit.
+ */
+function can_view_photo(int $photoId): bool
+{
+    static $cache = [];
+    if (isset($cache[$photoId])) {
+        return $cache[$photoId];
+    }
+    if (can('identification.view')) {
+        return $cache[$photoId] = true;
+    }
+    $p = one('SELECT visitor_id, worker_id FROM visitor_photos WHERE id = ?', [$photoId]);
+    $me = current_user();
+    $uid = (int) ($me['id'] ?? 0);
+    $dept = (int) ($me['department_id'] ?? 0);
+    $ok = false;
+    if ($p && $p['visitor_id']) {
+        $vid = (int) $p['visitor_id'];
+        if ($dept && can('spontaneous.view', 'spontaneous.decide')) {
+            $ok = (bool) val('SELECT 1 FROM spontaneous_visits WHERE visitor_id = ? AND department_id = ? LIMIT 1', [$vid, $dept]);
+        }
+        if (!$ok && $dept && can('visits.view')) {
+            $ok = (bool) val('SELECT 1 FROM visit_participants vp JOIN visit_requests vr ON vr.id = vp.visit_request_id
+                              WHERE vp.visitor_id = ? AND vr.host_department_id = ? LIMIT 1', [$vid, $dept]);
+        }
+    } elseif ($p && $p['worker_id']) {
+        $ok = can('contractors.authorize')
+            || (bool) val('SELECT 1 FROM contractor_workers WHERE id = ? AND referent_user_id = ?', [(int) $p['worker_id'], $uid]);
+    }
+    return $cache[$photoId] = $ok;
+}
+
 function photo_tag(?int $photoId, string $class = 'avatar', string $alt = 'Photo'): string
 {
-    if ($photoId && can('identification.view')) {
+    if ($photoId && can_view_photo($photoId)) {
         return '<img src="' . e(file_url('photo', $photoId)) . '" class="' . e($class) . '" alt="' . e($alt) . '" loading="lazy">';
     }
     return '<span class="' . e($class) . ' avatar-placeholder"><i class="bi bi-person"></i></span>';

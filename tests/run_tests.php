@@ -228,6 +228,17 @@ scenario('7', 'Capture d\'une photographie', 'Photo enregistrée', function () u
     refused('Contenu non image rejeté', fn () => identification_save_photo('visitor', $ctx['vis'], 'data:image/png;base64,' . base64_encode('<?php echo 1; ?>'), $agent));
     $pid2 = identification_save_photo('visitor', $ctx['vis'], $png, $agent);
     check('Historique des photos conservé', (int) val('SELECT COUNT(*) FROM visitor_photos WHERE visitor_id = ?', [$ctx['vis']]) === 2 && $pid2 !== $pid);
+    // Suppression d'une photo indésirable
+    $pid3 = identification_save_photo('visitor', $ctx['vis'], $png, $agent);
+    $f3 = config('upload_dir') . '/' . val('SELECT file_path FROM visitor_photos WHERE id = ?', [$pid3]);
+    identification_delete_photo('visitor', $ctx['vis'], $pid3, $agent);
+    check('Photo supprimée : fiche reprise par la photo la plus récente restante', (int) visitor_get($ctx['vis'])['current_photo_id'] === $pid2);
+    check('Photo supprimée : fichier effacé du disque', !is_file($f3));
+    check('Suppression de photo tracée dans l\'audit', (bool) val("SELECT 1 FROM audit_logs WHERE action = 'suppression_photo' AND entity_id = ?", [(string) $ctx['vis']]));
+    $other = (int) val('SELECT id FROM visitors WHERE id <> ? LIMIT 1', [$ctx['vis']]);
+    refused('Suppression d\'une photo via la fiche d\'une autre personne refusée', fn () => identification_delete_photo('visitor', $other ?: 999999, $pid2, $agent));
+    identification_set_current('visitor', $ctx['vis'], $pid, $agent);
+    check('Choix de la photo de la fiche', (int) visitor_get($ctx['vis'])['current_photo_id'] === $pid);
 });
 
 scenario('8', 'Enregistrement d\'un prestataire', 'Fiche individuelle créée', function () use ($maint, $chef, $qhse, $di, $zone, &$ctx) {

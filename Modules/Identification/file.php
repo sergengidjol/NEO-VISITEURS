@@ -14,7 +14,9 @@ $mime = null;
 
 switch ($kind) {
     case 'photo':
-        require_perm('identification.view');
+        if (!can_view_photo($fid)) {
+            require_perm('identification.view'); // refus journalisé
+        }
         $r = one('SELECT file_path, mime_type FROM visitor_photos WHERE id = ?', [$fid]);
         [$path, $mime, $name] = [$r['file_path'] ?? null, $r['mime_type'] ?? null, 'photo-' . $fid];
         break;
