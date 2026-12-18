@@ -126,9 +126,9 @@ $flashes = take_flashes();
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connexion – <?= e(config('app_name')) ?></title>
   <link rel="icon" href="Assets/images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="Assets/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="<?= e(asset('Assets/vendor/bootstrap/css/bootstrap.min.css')) ?>">
   <link rel="stylesheet" href="Assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="Assets/css/app.css">
+  <link rel="stylesheet" href="<?= e(asset('Assets/css/app.css')) ?>">
 </head>
 <body class="login-page">
   <main class="login-card shadow-lg">

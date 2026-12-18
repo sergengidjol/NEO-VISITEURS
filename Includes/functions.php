@@ -319,6 +319,13 @@ function report_fatal(Throwable|array $e): never
         . ($showDetail ? ' Détail : ' . $detail : ' Communiquez cette référence à l\'administrateur.'));
 }
 
+/** URL d'un fichier statique avec sa version (date de modification) : le navigateur recharge le fichier après chaque mise à jour. */
+function asset(string $path): string
+{
+    $abs = APP_ROOT . '/' . ltrim($path, '/');
+    return $path . (is_file($abs) ? '?v=' . filemtime($abs) : '');
+}
+
 function client_ip(): string
 {
     return substr((string) ($_SERVER['REMOTE_ADDR'] ?? 'cli'), 0, 45);
