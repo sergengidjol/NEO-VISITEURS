@@ -49,22 +49,22 @@ function visit_note_html(array $v, string $noteRef): string
     ob_start();
     ?>
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
-  body { font-family: 'DejaVu Sans', sans-serif; font-size: 10.5pt; color: #1b2a3a; }
-  .head { border-bottom: 3px solid #0b4f8a; padding-bottom: 8px; margin-bottom: 14px; }
+  body { font-family: 'DejaVu Sans', sans-serif; font-size: 10.5pt; color: #2e221b; }
+  .head { border-bottom: 3px solid #8a3815; padding-bottom: 8px; margin-bottom: 14px; }
   .head table { width: 100%; } .co { font-size: 9pt; color: #555; }
-  h1 { font-size: 15pt; text-align: center; color: #0b4f8a; margin: 10px 0 2px; letter-spacing: 1px; }
+  h1 { font-size: 15pt; text-align: center; color: #8a3815; margin: 10px 0 2px; letter-spacing: 1px; }
   .sub { text-align: center; font-size: 9pt; color: #666; margin-bottom: 14px; }
   table.grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  table.grid th { background: #eef3f8; text-align: left; width: 32%; font-weight: bold; }
-  table.grid th, table.grid td { border: 1px solid #c9d4df; padding: 5px 7px; vertical-align: top; }
+  table.grid th { background: #f6ebe1; text-align: left; width: 32%; font-weight: bold; }
+  table.grid th, table.grid td { border: 1px solid #e6c9b3; padding: 5px 7px; vertical-align: top; }
   .decision { border: 2px solid #1e7d3c; color: #1e7d3c; font-weight: bold; text-align: center; padding: 6px; font-size: 12pt; margin: 8px 0 12px; }
-  h2 { font-size: 11pt; color: #0b4f8a; border-bottom: 1px solid #c9d4df; margin: 12px 0 6px; }
+  h2 { font-size: 11pt; color: #8a3815; border-bottom: 1px solid #e6c9b3; margin: 12px 0 6px; }
   .sign { margin-top: 24px; width: 100%; } .sign td { width: 50%; vertical-align: top; }
-  .box { border: 1px dashed #8899aa; height: 95px; margin-top: 6px; text-align: center; color: #99a; font-size: 8.5pt; padding-top: 4px; }
+  .box { border: 1px dashed #9a8a7c; height: 95px; margin-top: 6px; text-align: center; color: #99a; font-size: 8.5pt; padding-top: 4px; }
   .foot { position: fixed; bottom: -10px; left: 0; right: 0; font-size: 7.5pt; color: #888; text-align: center; border-top: 1px solid #ddd; padding-top: 3px; }
 </style></head><body>
 <div class="head"><table><tr>
-  <td><?php if ($logo): ?><img src="<?= $logo ?>" height="48"><?php else: ?><strong style="font-size:16pt;color:#0b4f8a">NEO INDUSTRY SA</strong><?php endif; ?></td>
+  <td><?php if ($logo): ?><img src="<?= $logo ?>" height="48"><?php else: ?><strong style="font-size:16pt;color:#8a3815">NEO INDUSTRY SA</strong><?php endif; ?></td>
   <td style="text-align:right" class="co"><strong><?= e($company) ?></strong><br><?= e(setting('company_address', '')) ?><br>Direction Générale</td>
 </tr></table></div>
 <table style="width:100%"><tr><td>Réf. : <strong><?= e($noteRef) ?></strong><br>Dossier : <?= e($v['reference']) ?></td>
@@ -212,10 +212,10 @@ function report_html(string $title, string $period, array $headers, array $rows)
 {
     $logo = logo_data_uri();
     $h = '<!doctype html><html><head><meta charset="utf-8"><style>
-      body{font-family:"DejaVu Sans",sans-serif;font-size:8pt;color:#1b2a3a}
-      .t{width:100%;border-bottom:2px solid #0b4f8a;margin-bottom:8px} h1{font-size:13pt;color:#0b4f8a;margin:0}
-      table.d{width:100%;border-collapse:collapse} table.d th{background:#0b4f8a;color:#fff;padding:4px;text-align:left}
-      table.d td{border-bottom:1px solid #dde3ea;padding:3px 4px} table.d tr:nth-child(even) td{background:#f5f8fb}
+      body{font-family:"DejaVu Sans",sans-serif;font-size:8pt;color:#2e221b}
+      .t{width:100%;border-bottom:2px solid #8a3815;margin-bottom:8px} h1{font-size:13pt;color:#8a3815;margin:0}
+      table.d{width:100%;border-collapse:collapse} table.d th{background:#8a3815;color:#fff;padding:4px;text-align:left}
+      table.d td{border-bottom:1px solid #ebe2d4;padding:3px 4px} table.d tr:nth-child(even) td{background:#faf6ef}
       .f{margin-top:8px;color:#777;font-size:7pt}</style></head><body>';
     $h .= '<table class="t"><tr><td>' . ($logo ? '<img src="' . $logo . '" height="34">' : '<strong>NEO INDUSTRY SA</strong>') . '</td>'
         . '<td style="text-align:right"><h1>' . e($title) . '</h1>' . e($period) . '</td></tr></table>';

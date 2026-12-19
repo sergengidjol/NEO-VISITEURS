@@ -201,12 +201,12 @@ echo page_header('Tableau de bord', '', 'Situation des accès – ' . e($periodL
     <div class="row g-3 mt-0">
       <div class="col-md-8"><?= card('Entrées par heure', '<canvas height="130" data-chart="' . e(json_encode([
           'type' => 'bar',
-          'data' => ['labels' => array_map(fn ($h) => sprintf('%02dh', $h), range(0, 23)), 'datasets' => [['label' => 'Entrées', 'data' => $hourly, 'backgroundColor' => '#0b4f8a', 'borderRadius' => 3]]],
+          'data' => ['labels' => array_map(fn ($h) => sprintf('%02dh', $h), range(0, 23)), 'datasets' => [['label' => 'Entrées', 'data' => $hourly, 'backgroundColor' => '#8a3815', 'borderRadius' => 3]]],
           'options' => ['plugins' => ['legend' => ['display' => false]], 'scales' => ['y' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]]]],
       ])) . '"></canvas>') ?></div>
       <div class="col-md-4"><?= card('Répartition', $byType ? '<canvas height="200" data-chart="' . e(json_encode([
           'type' => 'doughnut',
-          'data' => ['labels' => array_map(fn ($r) => label('person_type', $r['t']), $byType), 'datasets' => [['data' => array_map('intval', array_column($byType, 'n')), 'backgroundColor' => ['#0b4f8a', '#f28c28']]]],
+          'data' => ['labels' => array_map(fn ($r) => label('person_type', $r['t']), $byType), 'datasets' => [['data' => array_map('intval', array_column($byType, 'n')), 'backgroundColor' => ['#8a3815', '#c68a2e']]]],
           'options' => ['plugins' => ['legend' => ['position' => 'bottom']]],
       ])) . '"></canvas>' : empty_state('Pas de données')) ?></div>
     </div>

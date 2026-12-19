@@ -4,8 +4,8 @@ uasort($menuRoutes, fn ($a, $b) => $a[4] <=> $b[4]);
 ?>
 <aside class="app-sidebar" id="sidebar">
   <a class="sidebar-brand" href="<?= e(url('dashboard')) ?>">
-    <img src="Assets/images/logo-neo-white.svg" alt="NEO" height="34">
-    <span><strong>NEO</strong> VISITEURS</span>
+    <img src="<?= e(asset('Assets/images/logo-neo.png')) ?>" alt="NEO INDUSTRY SA">
+    <span><span class="brand-name"><strong>NEO</strong> VISITEURS</span><span class="brand-sub">NEO INDUSTRY SA</span></span>
   </a>
   <nav class="sidebar-nav">
     <?php foreach ($menuRoutes as $key => [$f, $p, $title, $icon]): ?>

@@ -189,11 +189,11 @@ echo '</div>';
 $daily = all('SELECT DATE(entry_at) d, SUM(person_type = \'visiteur\') vis, SUM(person_type = \'travailleur\') trav FROM visitor_movements WHERE entry_at BETWEEN ? AND ? GROUP BY DATE(entry_at) ORDER BY d', $p);
 $byCat = all('SELECT vc.name, COUNT(*) n FROM visit_requests vr JOIN visit_categories vc ON vc.id = vr.category_id WHERE vr.desired_date BETWEEN ? AND ? GROUP BY vc.id ORDER BY n DESC', [$from, $to]);
 $byInc = all('SELECT incident_type t, COUNT(*) n FROM incidents WHERE occurred_at BETWEEN ? AND ?' . ($seeSensitive ? '' : ' AND is_sensitive = 0') . ' GROUP BY incident_type ORDER BY n DESC', $p);
-$palette = ['#0b4f8a', '#f28c28', '#2e8b57', '#6f42c1', '#d63384', '#20c997', '#6c757d', '#ffc107', '#0dcaf0', '#dc3545', '#198754', '#adb5bd'];
+$palette = ['#8a3815', '#c68a2e', '#3f6b3a', '#e9ce8a', '#5e260d', '#b5651d', '#7a6a5e', '#d9a441', '#2e5e6e', '#a63d2f', '#6b8e23', '#c9b8a6'];
 $chart = fn (array $cfg) => '<canvas height="140" data-chart="' . e(json_encode($cfg)) . '"></canvas>';
 echo '<div class="row g-3 mb-3"><div class="col-lg-8">' . card('Entrées par jour', $daily ? $chart(['type' => 'bar', 'data' => ['labels' => array_map(fn ($r) => fmt_d($r['d']), $daily), 'datasets' => [
-        ['label' => 'Visiteurs', 'data' => array_map('intval', array_column($daily, 'vis')), 'backgroundColor' => '#0b4f8a'],
-        ['label' => 'Prestataires', 'data' => array_map('intval', array_column($daily, 'trav')), 'backgroundColor' => '#f28c28']]],
+        ['label' => 'Visiteurs', 'data' => array_map('intval', array_column($daily, 'vis')), 'backgroundColor' => '#8a3815'],
+        ['label' => 'Prestataires', 'data' => array_map('intval', array_column($daily, 'trav')), 'backgroundColor' => '#c68a2e']]],
     'options' => ['responsive' => true, 'scales' => ['x' => ['stacked' => true], 'y' => ['stacked' => true, 'beginAtZero' => true, 'ticks' => ['precision' => 0]]]]]) : empty_state('Aucune entrée sur la période.'))
     . '</div><div class="col-lg-4">' . card('Visites par catégorie', $byCat ? $chart(['type' => 'doughnut', 'data' => ['labels' => array_column($byCat, 'name'), 'datasets' => [['data' => array_map('intval', array_column($byCat, 'n')), 'backgroundColor' => $palette]]], 'options' => ['plugins' => ['legend' => ['position' => 'bottom']]]]) : empty_state('Aucune visite.'))
     . '</div><div class="col-lg-6">' . card('Incidents par type', $byInc ? $chart(['type' => 'bar', 'data' => ['labels' => array_map(fn ($r) => label('incident_type', $r['t']), $byInc), 'datasets' => [['label' => 'Incidents', 'data' => array_map('intval', array_column($byInc, 'n')), 'backgroundColor' => '#dc3545']]], 'options' => ['indexAxis' => 'y', 'plugins' => ['legend' => ['display' => false]], 'scales' => ['x' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]]]]]) : empty_state('Aucun incident.', 'check2-circle'))

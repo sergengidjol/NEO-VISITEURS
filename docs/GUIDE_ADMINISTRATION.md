@@ -218,3 +218,19 @@ Voir [SAUVEGARDE_RESTAURATION.md](SAUVEGARDE_RESTAURATION.md).
 3. `composer install --no-dev`.
 4. Appliquer les éventuels scripts de migration fournis.
 5. Lancer `php tests/run_tests.php` sur un environnement de recette avant la production.
+
+
+## 12. Charte graphique et logo
+
+- Les couleurs reprennent celles du logo NEO INDUSTRY SA :
+  - brun cacao `#8a3815` (couleur principale, menu, boutons, liens) et brun foncé `#5e260d` ;
+  - or caramel `#c68a2e` (accents) ;
+  - crème `#fbf3dc` (fonds clairs).
+
+  Elles sont définies en tête de `Assets/css/app.css` (variables `--neo-…`).
+- Fichiers du logo, dans `Assets/images/` :
+  - `logo-neo.png` : logo complet du menu, de la page de connexion et des documents PDF ;
+  - `logo-neo-embleme.png` : emblème rond ;
+  - `favicon.png`, `apple-touch-icon.png` et `favicon.ico` (aussi à la racine) : icône de l'onglet du navigateur.
+
+  Pour changer de logo, remplacez ces fichiers en gardant les mêmes noms, puis rechargez avec Ctrl+F5.

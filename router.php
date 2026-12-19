@@ -9,6 +9,9 @@ if ($path === '/' || $path === '/index.php') {
     require __DIR__ . '/index.php';
     return true;
 }
+if ($path === '/favicon.ico') {
+    return false;
+}
 if (str_starts_with($path, '/Assets/') && !str_contains($path, '..') && is_file(__DIR__ . $path)) {
     return false; // fichier statique
 }

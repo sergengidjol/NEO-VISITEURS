@@ -125,7 +125,10 @@ $flashes = take_flashes();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connexion – <?= e(config('app_name')) ?></title>
-  <link rel="icon" href="Assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="<?= e(asset('favicon.ico')) ?>" sizes="any">
+  <link rel="icon" href="<?= e(asset('Assets/images/favicon.png')) ?>" type="image/png">
+  <link rel="apple-touch-icon" href="<?= e(asset('Assets/images/apple-touch-icon.png')) ?>">
+  <meta name="theme-color" content="#8a3815">
   <link rel="stylesheet" href="<?= e(asset('Assets/vendor/bootstrap/css/bootstrap.min.css')) ?>">
   <link rel="stylesheet" href="Assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="<?= e(asset('Assets/css/app.css')) ?>">
@@ -133,7 +136,7 @@ $flashes = take_flashes();
 <body class="login-page">
   <main class="login-card shadow-lg">
     <div class="login-brand">
-      <img src="Assets/images/logo-neo.svg" alt="NEO INDUSTRY SA" height="56">
+      <img src="<?= e(asset('Assets/images/logo-neo.png')) ?>" alt="NEO INDUSTRY SA">
       <h1 class="h4 mt-3 mb-0">NEO VISITEURS</h1>
       <p class="small text-white-50 mb-0"><?= e(config('app_tagline')) ?></p>
     </div>

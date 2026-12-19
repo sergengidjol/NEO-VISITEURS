@@ -285,8 +285,8 @@ function abort(int $code, string $message = ''): never
     http_response_code($code);
     $title = match ($code) { 403 => 'Accès refusé', 404 => 'Page introuvable', default => 'Erreur' };
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>' . e($title) . '</title>'
-        . '<link rel="stylesheet" href="Assets/vendor/bootstrap/css/bootstrap.min.css"></head><body class="bg-light">'
-        . '<div class="container py-5 text-center"><h1 class="display-5">' . $code . '</h1><p class="lead">' . e($title) . '</p>'
+        . '<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="Assets/vendor/bootstrap/css/bootstrap.min.css"><link rel="stylesheet" href="Assets/css/app.css"></head><body>'
+        . '<div class="container py-5 text-center"><img src="Assets/images/logo-neo.png" alt="NEO INDUSTRY SA" height="110" class="mb-3"><h1 class="display-5 text-primary">' . $code . '</h1><p class="lead">' . e($title) . '</p>'
         . '<p>' . e($message) . '</p><a class="btn btn-primary" href="index.php">Retour à l\'accueil</a></div></body></html>';
     exit;
 }

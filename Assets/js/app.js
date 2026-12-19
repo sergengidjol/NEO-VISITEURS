@@ -26,7 +26,7 @@
     if (!f.dataset.confirm || f.dataset.confirmed) return;
     e.preventDefault();
     Swal.fire({ title: 'Confirmation', text: f.dataset.confirm, icon: 'question', showCancelButton: true,
-      confirmButtonText: 'Confirmer', cancelButtonText: 'Annuler', confirmButtonColor: '#0b4f8a' })
+      confirmButtonText: 'Confirmer', cancelButtonText: 'Annuler', confirmButtonColor: '#8a3815' })
       .then(r => { if (r.isConfirmed) { f.dataset.confirmed = '1'; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
   });
 

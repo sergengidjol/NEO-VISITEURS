@@ -10,7 +10,10 @@ $unread = (int) val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
   <title><?= e($pageTitle) ?> – <?= e(config('app_name')) ?></title>
-  <link rel="icon" href="Assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="<?= e(asset('favicon.ico')) ?>" sizes="any">
+  <link rel="icon" href="<?= e(asset('Assets/images/favicon.png')) ?>" type="image/png">
+  <link rel="apple-touch-icon" href="<?= e(asset('Assets/images/apple-touch-icon.png')) ?>">
+  <meta name="theme-color" content="#8a3815">
   <link rel="stylesheet" href="<?= e(asset('Assets/vendor/bootstrap/css/bootstrap.min.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset('Assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset('Assets/vendor/datatables/dataTables.bootstrap5.min.css')) ?>">
