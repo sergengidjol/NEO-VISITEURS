@@ -232,6 +232,14 @@ $pids = array_map('strval', array_column(all('SELECT id FROM visit_participants 
 $s = submit('chefsecu', "page=groups&action=view&id=$vid", '#grpForm', ['participant_ids' => $pids, 'entry_point' => entry_points()[0]], [], "page=groups&action=group_entry&id=$vid");
 ok('Entrée groupée avec badges', success($s) && (int) val('SELECT COUNT(*) FROM visitor_movements WHERE visit_request_id = ? AND exit_at IS NULL', [$vid]) >= 2, $s[1]);
 
+$s = submit('chefsecu', "page=groups&action=view&id=$vid", '#grpForm', ['scope' => 'all', 'common_time' => '23:59', 'entry_point' => entry_points()[0]], [], "page=groups&action=group_exit&id=$vid");
+ok('Groupe : heure commune dans le futur refusée', str_contains($s[1], 'danger:') && (int) val('SELECT COUNT(*) FROM visitor_movements WHERE visit_request_id = ? AND exit_at IS NOT NULL', [$vid]) === 0, $s[1]);
+$t = date('H:i');
+$s = submit('chefsecu', "page=groups&action=view&id=$vid", '#grpForm', ['scope' => 'all', 'common_time' => $t, 'entry_point' => entry_points()[0]], [], "page=groups&action=group_exit&id=$vid");
+$ex = all('SELECT DISTINCT exit_at FROM visitor_movements WHERE visit_request_id = ?', [$vid]);
+ok('Groupe : départ de tout le groupe à la même heure', success($s) && count($ex) === 1 && substr((string) $ex[0]['exit_at'], 11, 5) === $t
+    && !val("SELECT COUNT(*) FROM badge_assignments ba JOIN visitor_movements m ON m.id = ba.movement_id WHERE m.visit_request_id = ? AND ba.returned_at IS NULL", [$vid]), $s[1]);
+
 echo "\n— Visite spontanée —\n";
 $s = submit('agent1', 'page=spontaneous&action=new', 'action=save', ['last_name' => 'Ekane', 'first_name' => 'Grace', 'organization' => 'Particulier',
     'id_type' => 'cni', 'id_number' => 'SP-555', 'motif' => 'demande_emploi', 'department_id' => $dept('RH'), 'transport_mode' => 'pieton', 'photo_data' => $png]);

@@ -56,13 +56,31 @@ if (is_post()) {
 
         case 'group_entry':
             require_perm('movements.entry');
-            $ids = array_map('intval', (array) ($_POST['participant_ids'] ?? []));
+            $all = input('scope') === 'all';
+            $at = common_time_to_datetime(input('common_time'));
+            if ($all) {
+                // Tout le groupe : tous les participants de la liste qui ne sont pas encore entrés
+                $ids = array_map('intval', array_column(all('SELECT p.id FROM visit_participants p WHERE p.visit_request_id = ?
+                    AND (p.visitor_id IS NULL OR NOT EXISTS (SELECT 1 FROM visitor_movements m WHERE m.visit_request_id = p.visit_request_id AND m.visitor_id = p.visitor_id))
+                    ORDER BY p.is_leader DESC, p.full_name', [$id]), 'id'));
+                if (!$ids) {
+                    throw new BusinessRuleException('Tous les participants de la liste sont déjà entrés.');
+                }
+                $c = group_counts((int) $id);
+                $left = (int) $c['authorized'] - (int) $c['entered'];
+                if ($c['authorized'] && count($ids) > $left) {
+                    throw new BusinessRuleException('La liste compte ' . count($ids) . ' participant(s) non entré(s) mais il ne reste que ' . max(0, $left)
+                        . ' place(s) sur l\'effectif autorisé (' . (int) $c['authorized'] . ') : cochez les participants qui entrent, puis « Arrivée des cochés ».');
+                }
+            } else {
+                $ids = array_map('intval', (array) ($_POST['participant_ids'] ?? []));
+            }
             if (!$ids) {
                 throw new BusinessRuleException('Sélectionnez les participants qui entrent.');
             }
             $point = (string) input('entry_point');
             $done = [];
-            tx(function () use ($ids, $id, $uid, $point, &$done) {
+            tx(function () use ($ids, $id, $uid, $point, $at, &$done) {
                 foreach ($ids as $pid) {
                     $p = one('SELECT * FROM visit_participants WHERE id = ? AND visit_request_id = ?', [$pid, $id]);
                     if (!$p) {
@@ -85,23 +103,37 @@ if (is_post()) {
                         }
                     }
                     register_entry(['person_type' => 'visiteur', 'visitor_id' => $visitorId, 'visit_request_id' => $id, 'participant_id' => $pid,
-                        'entry_point' => $point, 'badge_id' => $badge, 'observations' => 'Entrée groupée'], $uid);
+                        'entry_point' => $point, 'badge_id' => $badge, 'common_entry_at' => $at,
+                        'observations' => 'Entrée groupée' . ($at ? ' – heure commune ' . substr($at, 11, 5) : '')], $uid);
                     $done[] = $p['full_name'] . ($badge ? ' (badge ' . val('SELECT number FROM badges WHERE id = ?', [$badge]) . ')' : '');
                 }
             });
-            flash('success', count($done) . " entrée(s) enregistrée(s) :\n" . implode("\n", $done));
+            flash('success', count($done) . ' entrée(s) enregistrée(s) à ' . substr($at ?? now(), 11, 5) . " :\n" . implode("\n", $done));
             redirect('groups', ['action' => 'view', 'id' => $id]);
 
         case 'group_exit':
             require_perm('movements.exit');
-            $mids = array_map('intval', (array) ($_POST['movement_ids'] ?? []));
-            foreach ($mids as $mid) {
-                $m = one('SELECT id FROM visitor_movements WHERE id = ? AND visit_request_id = ? AND exit_at IS NULL', [$mid, $id]);
-                if ($m) {
-                    register_exit($mid, ['badge_return' => movement_active_badge($mid) ? 'bon' : null, 'exit_point' => input('exit_point'), 'observations' => 'Sortie groupée – badges restitués'], $uid);
-                }
+            $at = common_time_to_datetime(input('common_time'));
+            $mids = input('scope') === 'all'
+                ? array_map('intval', array_column(all('SELECT id FROM visitor_movements WHERE visit_request_id = ? AND exit_at IS NULL', [$id]), 'id'))
+                : array_map('intval', (array) ($_POST['movement_ids'] ?? []));
+            if (!$mids) {
+                throw new BusinessRuleException(input('scope') === 'all' ? 'Aucun participant n\'est présent sur le site.' : 'Sélectionnez les participants présents qui sortent.');
             }
-            flash('success', count($mids) . ' sortie(s) enregistrée(s).');
+            $n = 0;
+            tx(function () use ($mids, $id, $uid, $at, &$n) {
+                foreach ($mids as $mid) {
+                    $m = one('SELECT id, entry_at FROM visitor_movements WHERE id = ? AND visit_request_id = ? AND exit_at IS NULL', [$mid, $id]);
+                    if ($m) {
+                        // Entrée et sortie dans la même minute : la sortie ne peut précéder l'entrée de quelques secondes
+                        $exitAt = $at && $at < $m['entry_at'] && substr($at, 0, 16) === substr($m['entry_at'], 0, 16) ? $m['entry_at'] : $at;
+                        register_exit($mid, ['badge_return' => movement_active_badge($mid) ? 'bon' : null, 'exit_point' => input('exit_point') ?: input('entry_point'),
+                            'observations' => 'Sortie groupée – badges restitués' . ($at ? ' – heure commune ' . substr($at, 11, 5) : '')], $uid, $exitAt);
+                        $n++;
+                    }
+                }
+            });
+            flash('success', $n . ' sortie(s) enregistrée(s) à ' . substr($at ?? now(), 11, 5) . '.');
             redirect('groups', ['action' => 'view', 'id' => $id]);
     }
     abort(404);
@@ -150,12 +182,27 @@ if ($action === 'view') {
         $h .= '</td></tr>';
     }
     $h .= '</tbody></table></div>';
-    if ($participants && ($canEnter || can('movements.exit'))) {
+    $canExit = can('movements.exit') && $c['inside'] > 0;
+    if ($participants && ($canEnter || $canExit)) {
         $pts = options(array_combine(entry_points(), entry_points()), null, false);
-        $h .= '<div class="d-flex flex-wrap gap-2 align-items-center border-top pt-2"><select class="form-select form-select-sm w-auto" name="entry_point">' . $pts . '</select><input type="hidden" name="exit_point" value="' . e(entry_points()[0] ?? '') . '">'
-            . ($canEnter ? '<button class="btn btn-success btn-sm" formaction="' . e(url('groups', ['action' => 'group_entry', 'id' => $id])) . '"><i class="bi bi-box-arrow-in-right"></i> Entrée des participants cochés</button>' : '')
-            . (can('movements.exit') ? '<button class="btn btn-neo btn-sm" formaction="' . e(url('groups', ['action' => 'group_exit', 'id' => $id])) . '" onclick="return confirm(\'Confirmer la sortie et la restitution des badges des participants présents cochés ?\')"><i class="bi bi-box-arrow-right"></i> Sortie des présents cochés</button>' : '')
-            . '<span class="small text-muted">Les badges disponibles sont attribués automatiquement.</span></div>';
+        $notEntered = count(array_filter($participants, fn ($p) => !$p['first_entry']));
+        $h .= '<div class="border-top pt-3 mt-1"><div class="row g-2 align-items-end mb-2">'
+            . '<div class="col-sm-auto"><label class="form-label small mb-0">Heure commune</label><input type="time" class="form-control form-control-sm" name="common_time" value="' . e(date('H:i')) . '" required></div>'
+            . '<div class="col-sm-auto"><label class="form-label small mb-0">Poste</label><select class="form-select form-select-sm" name="entry_point">' . $pts . '</select></div>'
+            . '<div class="col small text-muted">La même heure est enregistrée pour chaque participant. Elle ne peut être ni dans le futur, ni antérieure de plus de '
+            . (int) setting('group_time_max_delay', '120') . ' min. Les badges disponibles sont attribués automatiquement.</div></div><div class="d-flex flex-wrap gap-2">';
+        if ($canEnter && $notEntered) {
+            $h .= '<button class="btn btn-success btn-sm" name="scope" value="all" formaction="' . e(url('groups', ['action' => 'group_entry', 'id' => $id])) . '"'
+                . ' onclick="return confirm(\'Enregistrer l\\\'arrivée de tout le groupe (' . $notEntered . ' participant(s)) à l\\\'heure commune ?\')"><i class="bi bi-people-fill"></i> Arrivée de tout le groupe (' . $notEntered . ')</button>'
+                . '<button class="btn btn-outline-success btn-sm" name="scope" value="checked" formaction="' . e(url('groups', ['action' => 'group_entry', 'id' => $id])) . '"><i class="bi bi-box-arrow-in-right"></i> Arrivée des cochés</button>';
+        }
+        if ($canExit) {
+            $h .= '<button class="btn btn-neo btn-sm" name="scope" value="all" formaction="' . e(url('groups', ['action' => 'group_exit', 'id' => $id])) . '"'
+                . ' onclick="return confirm(\'Enregistrer le départ de tout le groupe (' . (int) $c['inside'] . ' présent(s)) à l\\\'heure commune et la restitution des badges ?\')"><i class="bi bi-people"></i> Départ de tout le groupe (' . (int) $c['inside'] . ')</button>'
+                . '<button class="btn btn-outline-secondary btn-sm" name="scope" value="checked" formaction="' . e(url('groups', ['action' => 'group_exit', 'id' => $id])) . '"'
+                . ' onclick="return confirm(\'Confirmer le départ et la restitution des badges des présents cochés ?\')"><i class="bi bi-box-arrow-right"></i> Départ des cochés</button>';
+        }
+        $h .= '</div></div>';
     }
     if (!$isToday && $v['status'] === 'autorisee') {
         $h .= '<div class="small text-muted mt-2">Les entrées seront possibles le jour de la visite (' . fmt_d(visit_effective_date($v)) . ').</div>';

@@ -42,7 +42,7 @@ Les scénarios 1 à 20 correspondent au §41 du cahier des charges ; les scénar
 
 ### Parcours bout en bout par formulaires (`php tests/http_flows.php`)
 
-Ces 59 contrôles passent par l'interface web, avec de vrais formulaires et jetons CSRF, sur la base de test chargée des données de démonstration. Ils couvrent :
+Ces 61 contrôles passent par l'interface web, avec de vrais formulaires et jetons CSRF, sur la base de test chargée des données de démonstration. Ils couvrent :
 
 - le circuit complet d'une visite programmée : création, lettre, transmissions, avis DI → Sécurité → QHSE, décision, note officielle ;
 - l'entrée groupée d'une délégation ;
@@ -53,9 +53,10 @@ Ces 59 contrôles passent par l'interface web, avec de vrais formulaires et jeto
 - les rapports et exports ;
 - l'administration : utilisateurs, rôles, permissions individuelles, paramètres, suspension, sauvegarde depuis l'interface ;
 - le changement de mot de passe ;
+- les groupes : heure commune d'arrivée et de départ (heure future refusée, départ de tout le groupe à la même heure, badges restitués) ;
 - le registre des visiteurs : visite d'un jour précédent retrouvée par le registre, la fiche visiteur, la recherche par nom et la recherche globale.
 
-**Résultat : 59 réussis, 0 échec ; aucune erreur PHP journalisée.**
+**Résultat : 61 réussis, 0 échec ; aucune erreur PHP journalisée.**
 
 ### Navigation par profil
 
@@ -84,7 +85,7 @@ Tests repris sur **MySQL 8.0.46**, en mode strict par défaut (`ONLY_FULL_GROUP_
 - import direct de `schema.sql` puis `seed.sql` : réussi ;
 - `install.php` : réussi ;
 - recette : 25/25 conformes ;
-- parcours bout en bout : 59/59 ;
+- parcours bout en bout : 61/61 ;
 - 146 pages et exports parcourus avec 4 profils, sans erreur ;
 - sauvegarde, dégradation puis restauration : base revenue à l'identique.
 

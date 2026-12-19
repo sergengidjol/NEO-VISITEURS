@@ -242,6 +242,7 @@ INSERT INTO system_settings (setting_key, setting_value, description) VALUES
 ('badge_required','1','Attribution d''un badge obligatoire pour toute entrée (1 = oui)'),
 ('authorization_alert_days','7','Nombre de jours avant expiration pour alerter (autorisations, contrats, documents)'),
 ('presence_alert_hour','19:00','Heure au-delà de laquelle une présence sans sortie génère une alerte'),
+('group_time_max_delay','120','Groupes : retard maximal (minutes) accepté pour l''heure commune d''arrivée / de départ'),
 ('required_qhse_types','formation_securite','Types de justificatifs QHSE obligatoires pour un travailleur (séparés par ,)'),
 ('login_max_attempts','5','Nombre maximal de tentatives de connexion échouées'),
 ('login_lock_minutes','15','Durée de blocage après tentatives échouées (minutes)'),

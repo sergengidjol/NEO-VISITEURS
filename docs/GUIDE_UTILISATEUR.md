@@ -32,7 +32,13 @@
 2. Rechercher la personne (nom, numéro de pièce, référence de visite). Seules les visites autorisées du jour sont proposées.
 3. Vérifier la pièce d'identité et la photo ; prendre la photo si elle manque (**Identification**, bouton *Activer la caméra*, puis *Capturer*). Si la caméra est indisponible, le cadre photo explique pourquoi. Le bouton *Importer une photo* permet alors de joindre une image.
 4. Choisir le point d'entrée et le badge disponible, valider.
-5. Pour une délégation, utiliser l'**entrée groupée** : cocher les membres présents. L'application refuse de dépasser l'effectif autorisé.
+5. Pour une délégation, ouvrir le groupe (**Groupes** → nom de la délégation). En bas de la liste nominative :
+   - **Heure commune** : elle est enregistrée pour tous les participants traités. Elle vaut l'heure actuelle par défaut et peut être avancée jusqu'à 2 heures en arrière (paramètre `group_time_max_delay`), jamais dans le futur.
+   - **Arrivée de tout le groupe** : enregistre en une fois l'entrée de tous les participants non encore entrés, à l'heure commune, avec attribution automatique des badges.
+   - **Arrivée des cochés** : seulement pour les participants cochés (par exemple quand la liste dépasse l'effectif autorisé, ou quand une partie du groupe arrive plus tard).
+   - **Départ de tout le groupe** / **Départ des cochés** : enregistre la sortie à l'heure commune et la restitution des badges.
+
+   L'application refuse de dépasser l'effectif autorisé ; en cas d'erreur, aucun participant n'est enregistré.
 
 ### 2.1 bis Gérer les photographies d'une personne
 

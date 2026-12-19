@@ -232,7 +232,7 @@ if (is_post()) {
                     continue;
                 }
                 $v = trim((string) $_POST['s'][$k]);
-                if (in_array($k, ['login_max_attempts', 'login_lock_minutes', 'session_idle_minutes', 'authorization_alert_days', 'photo_retention_months', 'data_retention_months'], true) && (!ctype_digit($v) || (int) $v < 1)) {
+                if (in_array($k, ['group_time_max_delay', 'login_max_attempts', 'login_lock_minutes', 'session_idle_minutes', 'authorization_alert_days', 'photo_retention_months', 'data_retention_months'], true) && (!ctype_digit($v) || (int) $v < 1)) {
                     throw new BusinessRuleException('Valeur numérique invalide pour « ' . $k . ' ».');
                 }
                 if ($k === 'presence_alert_hour' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v)) {
@@ -424,6 +424,9 @@ switch ($action) {
         break;
 
     case 'settings':
+        // Paramètres ajoutés après l'installation initiale (bases existantes)
+        q("INSERT IGNORE INTO system_settings (setting_key, setting_value, description) VALUES
+           ('group_time_max_delay', '120', 'Groupes : retard maximal (minutes) accepté pour l''heure commune d''arrivée / de départ')");
         $rows = all('SELECT s.*, u.full_name FROM system_settings s LEFT JOIN users u ON u.id = s.updated_by ORDER BY s.setting_key');
         $h = '<form method="post" action="' . e(url('admin', ['action' => 'save_settings'])) . '">' . csrf_field() . '<div class="row g-3">';
         foreach ($rows as $s) {

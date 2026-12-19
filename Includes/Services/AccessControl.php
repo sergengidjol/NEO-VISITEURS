@@ -270,6 +270,36 @@ function person_is_present(string $type, int $id): ?array
     return one("SELECT * FROM visitor_movements WHERE person_type = ? AND $col = ? AND exit_at IS NULL", [$type, $id]);
 }
 
+/**
+ * Heure commune d'arrivée ou de départ d'un groupe (« HH:MM ») convertie en date-heure du jour.
+ * Elle ne peut être ni dans le futur, ni remonter au-delà du délai paramétré
+ * (group_time_max_delay, 120 min par défaut) : au-delà, la saisie différée ou la
+ * régularisation, réservées à un responsable et justifiées, s'appliquent.
+ * Retourne null si aucune heure n'est saisie (l'heure courante est alors utilisée).
+ */
+function common_time_to_datetime(?string $hhmm): ?string
+{
+    $hhmm = trim((string) $hhmm);
+    if ($hhmm === '') {
+        return null;
+    }
+    if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $hhmm)) {
+        throw new BusinessRuleException('Heure commune invalide (format HH:MM).');
+    }
+    if ($hhmm === date('H:i')) {
+        return now();                                   // minute en cours : heure exacte
+    }
+    $at = today() . ' ' . $hhmm . ':00';
+    if (strtotime($at) > time() + 60) {
+        throw new BusinessRuleException('L\'heure commune (' . $hhmm . ') ne peut pas être dans le futur.');
+    }
+    $max = max(1, (int) setting('group_time_max_delay', '120'));
+    if (strtotime($at) < time() - $max * 60) {
+        throw new BusinessRuleException('L\'heure commune (' . $hhmm . ') remonte à plus de ' . $max . ' minutes : utilisez la saisie différée ou la régularisation (responsable habilité, avec justification).');
+    }
+    return $at;
+}
+
 /** Enregistrement d'une entrée (14.1). */
 function register_entry(array $d, int $agentId): int
 {
@@ -297,6 +327,9 @@ function register_entry(array $d, int $agentId): int
         }
         $entryAt = $d['offline_entry_at'];
         $offline = true;
+    } elseif (!empty($d['common_entry_at'])) {
+        // Heure commune d'un groupe (déjà contrôlée par common_time_to_datetime)
+        $entryAt = $d['common_entry_at'];
     }
     $badgeRequired = setting('badge_required', '1') === '1';
     if ($badgeRequired && empty($d['badge_id'])) {
