@@ -12,7 +12,8 @@ declare(strict_types=1);
  *    et des 12 derniers jours : présents, en attente, refusés, dépôts de courrier, sortis) ;
  *  - 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) avec
  *    travailleurs, formations QHSE, autorisations et entrées du jour ;
- *  - 5 groupes / délégations (visites programmées) à différents stades, dont un groupe sur site.
+ *  - 5 groupes / délégations (visites programmées) à différents stades, dont un groupe sur site ;
+ *  - 4 visiteurs pré-enregistrés (QR code) : 2 attendus aujourd'hui, 1 demain, 1 audit sur 3 jours.
  *
  * Tout passe par les services métier (références, avis, badges, notifications, journal d'audit) ;
  * les visites passées sont ensuite antidatées. L'ensemble est enregistré en une seule transaction :
@@ -385,6 +386,22 @@ tx(function () use (&$stats, $u, $dept, $cat, $zone, $dg, $di, $chef, $agent, $q
     visit_submit_to_dg($g5, $assist);
     $addParticipants($g5, [['TANAKA Kenji', 'Chef de mission'], ['SATO Yuki', 'Ingénieure'], ['MBIDA Joseph', 'Interprète'], ['ITO Haruto', 'Expert']]);
     $stats['groupes']++;
+
+    // Visiteurs pré-enregistrés (QR code) : envoi non demandé, les liens se copient depuis la fiche
+    if (messaging_ready()) {
+        $stats['invitations'] = 0;
+        foreach ([
+            [$rh, $rh, 'EBOA', 'Clarisse', 'Cabinet RH Plus', '+237 677 10 20 30', 'rencontre_professionnelle', null, 0, 0, '10:30:00', 'Entretien de recrutement – poste de comptable'],
+            [$maint, $maint, 'NJOYA', 'Ibrahim', 'Schneider Electric Cameroun', '+237 699 40 50 60', 'intervention_technique', null, 0, 0, '14:00:00', 'Présentez-vous au poste de garde logistique.'],
+            [$dg, $assist, 'BELINGA', 'Marc', 'Banque Atlantique', '+237 655 70 80 90', 'rencontre_responsable', null, 1, 1, '09:00:00', null],
+            [$qhse, $qhse, 'FOUDA', 'Sandrine', 'Bureau Veritas', '+237 670 11 22 33', 'autre', 'Audit de certification ISO 22000', 2, 4, '08:30:00', 'Audit sur 3 jours : EPI fournis sur place.'],
+        ] as [$host, $by, $ln, $fn, $org, $ph, $motif, $det, $from, $to, $time, $msg]) {
+            invitation_create(['last_name' => $ln, 'first_name' => $fn, 'organization' => $org, 'phone' => $ph, 'host_user_id' => $host,
+                'department_id' => null, 'motif' => $motif, 'motif_details' => $det, 'expected_date' => $in($from), 'expected_time' => $time,
+                'valid_to' => $in($to), 'visitor_message' => $msg, 'channels' => []], $by);
+            $stats['invitations']++;
+        }
+    }
 });
 
 alerts_refresh(true);

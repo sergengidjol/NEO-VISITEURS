@@ -37,6 +37,16 @@ try {
         require __DIR__ . '/Auth/logout.php';
         exit;
     }
+    // Pages publiques à lien personnel (jeton aléatoire, sans connexion) :
+    // réponse du responsable depuis son téléphone, invitation (QR code) du visiteur.
+    if ($page === 'respond') {
+        require __DIR__ . '/Modules/Visites_Spontanees/respond.php';
+        exit;
+    }
+    if ($page === 'invitation') {
+        require __DIR__ . '/Modules/Invitations/public.php';
+        exit;
+    }
     if (!current_user()) {
         redirect('login');
     }

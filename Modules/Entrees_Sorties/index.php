@@ -90,6 +90,7 @@ if ($action === 'entry') {
     $visitorId = input_int('visitor_id');
     $workerId = input_int('worker_id');
     echo page_header('Nouvelle entrée', btn_link(url('movements', ['action' => 'present']), 'Personnes présentes', 'people', 'btn-light')
+        . (can('spontaneous.create') && messaging_ready() ? btn_link(url('invitations', ['action' => 'scan']), 'Visiteur pré-enregistré (QR)', 'qr-code-scan', 'btn-outline-primary') : '')
         . (can('spontaneous.create') ? btn_link(url('spontaneous', ['action' => 'new']), 'Nouveau visiteur', 'person-plus', 'btn-outline-primary') : ''));
     ?>
     <div class="card shadow-sm mb-3"><div class="card-body">

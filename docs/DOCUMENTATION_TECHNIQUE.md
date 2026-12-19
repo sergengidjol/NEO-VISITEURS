@@ -24,7 +24,7 @@ Navigateur ──HTTPS──► index.php ──► Auth (session, droits, rése
 1. En-têtes de sécurité : CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (caméra limitée au site), HSTS en HTTPS.
 2. Redirection HTTPS si `APP_FORCE_HTTPS=1`. Hors réseau interne, toute page (y compris la connexion) exige HTTPS.
 3. Démarrage de session sécurisée (cookie `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, identifiant régénéré à la connexion).
-4. `page=login` / `page=logout` traités à part ; sinon l'utilisateur doit être authentifié.
+4. `page=login` / `page=logout` traités à part, ainsi que les deux pages publiques à lien personnel : `page=respond` (réponse d'un responsable depuis son téléphone) et `page=invitation` (QR code du visiteur). Ces pages n'acceptent qu'un jeton aléatoire et n'agissent que sur l'objet qu'il désigne. Pour toute autre page, l'utilisateur doit être authentifié.
 5. Contrôle de validité de session : inactivité (`session_idle_minutes`), révocation côté serveur (`user_sessions`), compte suspendu/désactivé.
 6. Accès distant : session ouverte avec double authentification et permission `remote.access` obligatoires.
 7. Mot de passe à changer → redirection forcée vers `profile`.
@@ -71,7 +71,8 @@ Base `neo_visiteurs`, moteur InnoDB, `utf8mb4_unicode_ci`, clés étrangères sy
 | Accès | `access_permissions`, `visitor_movements`, `movement_corrections`, `access_refusals`, `badge_assignments`, `zone_access_logs` |
 | Véhicules / livraisons | `vehicles`, `vehicle_movements`, `deliveries`, `delivery_receipts` |
 | QHSE / incidents | `qhse_records`, `inductions`, `incidents`, `incident_attachments`, `incident_updates` |
-| Notifications | `notifications` |
+| Notifications | `notifications`, `message_outbox` (file d'envoi SMS / WhatsApp), `action_tokens` (liens à usage unique, empreinte SHA-256) |
+| Pré-enregistrement | `invitations` (code d'accès, jeton de la page du visiteur, hôte, validité, visite créée à l'arrivée) |
 
 ### 2.2 Garanties assurées par la base
 
@@ -89,7 +90,7 @@ Base `neo_visiteurs`, moteur InnoDB, `utf8mb4_unicode_ci`, clés étrangères sy
 
 ### 2.3 Évolutions du schéma
 
-Pour une mise à jour sur une base en production, écrire un script SQL `Database/migrations/AAAAMMJJ_description.sql` contenant uniquement des `ALTER TABLE` / `CREATE TABLE`, le tester sur une copie restaurée, puis l'appliquer après sauvegarde.
+`Database/schema.sql` et `seed.sql` décrivent une installation neuve. Pour les bases existantes, chaque évolution est ajoutée à `migrations_list()` (`Includes/Services/Migrations.php`) : une fonction qui dit si la migration est déjà appliquée (contrôle sur `information_schema`) et une fonction idempotente qui l'applique (les `CREATE TABLE` sont repris de `schema.sql`, source unique). Application : `php Database/migrate.php` ou le bouton du Diagnostic, après sauvegarde. Le diagnostic signale les migrations en attente.
 
 ## 3. Règles de gestion implémentées
 
@@ -110,6 +111,20 @@ Pour une mise à jour sur une base en production, écrire un script SQL `Databas
 - Le service sollicité est notifié ; **seul un membre du service** disposant de `spontaneous.decide` (ou la DG / un administrateur) peut accepter ou refuser. Le refus est inscrit au registre des refus.
 - Entrée possible seulement si la visite est acceptée et du jour.
 - Visiteur sans pièce : justification obligatoire et **validation du Responsable Sécurité** avant toute entrée.
+
+- **Alerte téléphone** (`spontaneous_send_alerts`) : SMS / WhatsApp aux membres du service ayant `spontaneous.decide`, un téléphone et l'alerte activée, avec un lien `page=respond&t=…` personnel, à usage unique et expirant (`msg_decision_link_minutes`). La réponse appelle `spontaneous_decide()` au nom du destinataire (mêmes contrôles qu'à l'écran) ; l'audit porte la mention « lien SMS ». Une erreur de préparation des messages n'empêche jamais l'enregistrement de la visite.
+
+### 3.2 bis Pré-enregistrement (`Invitations.php`)
+
+- Invitation : visiteur (fiche créée ou mise à jour), hôte actif, service (par défaut celui de l'hôte), motif, date, heure, fin de validité (≤ `invitation_max_days`). Code de 8 caractères dans l'alphabet `BCDEFGHJKLNPRSTUVXY23456789`, unique.
+- Arrivée (`invitation_checkin`, verrou `FOR UPDATE`) : invitation non annulée ni expirée, dans sa période de validité, pas déjà utilisée ce jour, hôte encore actif. Crée une visite spontanée **acceptée** (`host_decision_by` = hôte) : les règles d'entrée habituelles s'appliquent ensuite (pièce, sans-pièce validé, badge, double entrée).
+- Lecture du code : majuscules, chiffres AZERTY reconvertis ; le tiret est essayé comme séparateur puis comme « 6 » (`invitation_code_candidates`).
+
+### 3.2 ter Messages (`Messaging.php`)
+
+- `msg_queue()` inscrit le message dans `message_outbox` (dans la transaction métier) ; l'envoi a lieu en fin de requête (après validation et `fastcgi_finish_request` si disponible), puis par `cron.php` en cas d'échec (4 tentatives à 2, 10 et 30 minutes ; abandon après 6 heures).
+- Pilotes : `log`, `http` (passerelle générique), `orange`, `twilio`, `whatsapp_cloud`. Les identifiants sont lus dans `.env` uniquement.
+- Numéros normalisés en E.164 (`msg_country_code`). Les jetons des liens sont masqués dans le corps conservé après envoi.
 
 ### 3.3 Prestataires (`Contractors.php`)
 
@@ -159,9 +174,11 @@ Exécutées par `cron.php` (et au plus toutes les 10 minutes à l'affichage du t
 | DataTables (+ Bootstrap 5) | 2.x | `Assets/vendor/datatables` |
 | Chart.js | 4.x | `Assets/vendor/chartjs` |
 | SweetAlert2 | 11.x | `Assets/vendor/sweetalert2` |
+| qrcode-generator (MIT) | 2.0.4 | `Assets/vendor/qrcode` (affichage des QR codes) |
+| jsQR (Apache 2.0) | 1.4.0 | `Assets/vendor/jsqr` (lecture des QR codes par la caméra) |
 | Dompdf | 3.1 | `vendor/` (Composer) |
 
-Extensions PHP requises : `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `gd` (Dompdf), `intl` recommandée, `curl` (tests).
+Extensions PHP requises : `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `gd` (Dompdf), `intl` recommandée, `curl` (tests, et envoi des SMS / WhatsApp ; à défaut, l'envoi passe par les flux HTTPS d'`openssl`).
 
 ## 6. Évolutivité (§46)
 

@@ -78,8 +78,14 @@ if (is_post()) {
                 throw new BusinessRuleException('Attribuez au moins un rôle.');
             }
             admin_role_guard($roles);
+            if (input('phone') && !phone_e164(input('phone'))) {
+                throw new BusinessRuleException('Numéro de téléphone invalide.');
+            }
             $row = ['username' => $username, 'full_name' => input('full_name'), 'email' => input('email'), 'phone' => input('phone'),
                 'department_id' => input_int('department_id'), 'job_title' => input('job_title')];
+            if (messaging_ready()) {
+                $row += ['notify_sms' => input('notify_sms') ? 1 : 0, 'notify_whatsapp' => input('notify_whatsapp') ? 1 : 0];
+            }
             $tmp = null;
             tx(function () use (&$id, $row, $roles, $uid, &$tmp) {
                 if ($id) {
@@ -232,7 +238,16 @@ if (is_post()) {
                     continue;
                 }
                 $v = trim((string) $_POST['s'][$k]);
-                if (in_array($k, ['group_time_max_delay', 'login_max_attempts', 'login_lock_minutes', 'session_idle_minutes', 'authorization_alert_days', 'photo_retention_months', 'data_retention_months'], true) && (!ctype_digit($v) || (int) $v < 1)) {
+                if (in_array($k, ['msg_alert_spontaneous'], true) && !in_array($v, ['0', '1'], true)) {
+                    throw new BusinessRuleException($k . ' doit valoir 0 ou 1.');
+                }
+                if ($k === 'msg_decision_link_minutes' && (!ctype_digit($v) || (int) $v > 1440)) {
+                    throw new BusinessRuleException('Durée du lien invalide (0 à 1440 minutes).');
+                }
+                if ($k === 'msg_country_code' && !preg_match('/^\d{1,4}$/', $v)) {
+                    throw new BusinessRuleException('Indicatif pays invalide (chiffres seulement, ex. 237).');
+                }
+                if (in_array($k, ['invitation_max_days', 'group_time_max_delay', 'login_max_attempts', 'login_lock_minutes', 'session_idle_minutes', 'authorization_alert_days', 'photo_retention_months', 'data_retention_months'], true) && (!ctype_digit($v) || (int) $v < 1)) {
                     throw new BusinessRuleException('Valeur numérique invalide pour « ' . $k . ' ».');
                 }
                 if ($k === 'presence_alert_hour' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v)) {
@@ -251,6 +266,36 @@ if (is_post()) {
             }
             flash('success', count($changes) . ' paramètre(s) modifié(s).');
             redirect('admin', ['action' => 'settings']);
+
+        case 'migrate':
+            require_perm('admin.settings');
+            $done = migrations_apply();
+            flash('success', $done ? 'Base de données mise à jour : ' . implode(' ; ', $done) . '.' : 'La base de données était déjà à jour.');
+            redirect('admin', ['action' => 'diagnostic']);
+
+        case 'msg_test':
+            require_perm('admin.settings');
+            $ch = (string) input('channel');
+            if (!msg_channel_enabled($ch)) {
+                throw new BusinessRuleException('Ce canal est désactivé (voir MSG_SMS_DRIVER / MSG_WHATSAPP_DRIVER dans .env).');
+            }
+            if (!phone_e164(input('phone'))) {
+                throw new BusinessRuleException('Numéro de téléphone invalide.');
+            }
+            $mid = msg_queue($ch, input('phone'), 'NEO VISITEURS : message d\'essai envoyé le ' . date('d/m/Y à H:i') . ' par ' . (current_user()['full_name'] ?? '') . '.', ['related_type' => 'test']);
+            [$sent] = msg_send_pending(5);
+            $m = one('SELECT status, last_error FROM message_outbox WHERE id = ?', [$mid]);
+            audit('essai_message', 'Administration', 'message', $mid, null, ['canal' => $ch]);
+            flash($m['status'] === 'envoye' ? 'success' : 'danger', $m['status'] === 'envoye'
+                ? 'Message d\'essai envoyé' . (msg_driver($ch) === 'log' ? ' (pilote « journal » : écrit dans storage/logs/messages.log, aucun SMS réel).' : '.')
+                : 'Échec de l\'envoi : ' . ($m['last_error'] ?? 'erreur inconnue') . ' (nouvelle tentative automatique).');
+            redirect('admin', ['action' => 'messages']);
+
+        case 'msg_retry':
+            require_perm('admin.settings');
+            msg_retry((int) input_int('message_id'));
+            flash('success', 'Message remis en file d\'envoi.');
+            redirect('admin', ['action' => 'messages']);
 
         case 'backup':
             require_perm('admin.backup');
@@ -283,6 +328,7 @@ $tabs = array_filter([
     'categories' => can('admin.referentials') ? ['Catégories de visiteurs', 'tags'] : null,
     'settings' => can('admin.settings') ? ['Paramètres', 'sliders'] : null,
     'sessions' => can('admin.users') ? ['Sessions et connexions', 'pc-display'] : null,
+    'messages' => can('admin.settings') ? ['Messages SMS / WhatsApp', 'chat-dots'] : null,
     'backups' => can('admin.backup') ? ['Sauvegardes', 'hdd-stack'] : null,
     'diagnostic' => can('admin.settings') ? ['Diagnostic', 'heart-pulse'] : null,
 ]);
@@ -320,7 +366,10 @@ switch ($action) {
             . field('username', 'Identifiant', old('username', $u['username'] ?? ''), ['required' => true, 'attrs' => ['autocomplete' => 'off']])
             . field('full_name', 'Nom complet', old('full_name', $u['full_name'] ?? ''), ['required' => true])
             . field('email', 'E-mail', old('email', $u['email'] ?? ''), ['type' => 'email'])
-            . field('phone', 'Téléphone', old('phone', $u['phone'] ?? ''))
+            . field('phone', 'Téléphone portable', old('phone', $u['phone'] ?? ''), ['help' => 'Alertes « visiteur à l\'accueil » et arrivée des visiteurs pré-enregistrés.'])
+            . (messaging_ready() ? '<div class="col-md-6"><label class="form-label">Alertes sur le téléphone</label><div>'
+                . '<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="notify_sms" value="1" id="u_sms"' . (($u['notify_sms'] ?? 1) ? ' checked' : '') . '><label class="form-check-label" for="u_sms">SMS</label></div>'
+                . '<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="notify_whatsapp" value="1" id="u_wa"' . (($u['notify_whatsapp'] ?? 0) ? ' checked' : '') . '><label class="form-check-label" for="u_wa">WhatsApp</label></div></div></div>' : '')
             . field('department_id', 'Service', null, ['type' => 'select', 'options' => dept_options(old('department_id', $u['department_id'] ?? null))])
             . field('job_title', 'Fonction', old('job_title', $u['job_title'] ?? ''))
             . field('roles', 'Rôles (plusieurs possibles)', null, ['type' => 'select', 'multiple' => true, 'required' => true, 'col' => 'col-12', 'attrs' => ['size' => 8],
@@ -461,6 +510,50 @@ switch ($action) {
         echo card('Historique des connexions', $h . '</tbody></table>');
         break;
 
+    case 'messages':
+        require_perm('admin.settings');
+        if (!messaging_ready()) {
+            echo '<div class="alert alert-warning">La base de données doit être mise à jour : onglet <a href="' . e(url('admin', ['action' => 'diagnostic'])) . '">Diagnostic</a>.</div>';
+            break;
+        }
+        $icons = ['ok' => '<i class="bi bi-check-circle-fill text-success"></i>', 'warn' => '<i class="bi bi-exclamation-triangle-fill text-warning"></i>', 'error' => '<i class="bi bi-x-circle-fill text-danger"></i>'];
+        $h = '<table class="table table-sm align-middle mb-2"><tbody>';
+        foreach (msg_config_status() as [$label, $state, $detail]) {
+            $h .= '<tr><td style="width:2rem">' . $icons[$state] . '</td><td style="width:20%">' . e($label) . '</td><td class="small">' . e($detail) . '</td></tr>';
+        }
+        $h .= '</tbody></table><p class="small text-muted mb-0">Le fournisseur et ses identifiants se règlent dans le fichier <code>.env</code> (voir <code>.env.example</code> et le guide d\'administration, § Messages). '
+            . 'Paramètres fonctionnels (<code>msg_*</code>, <code>invitation_max_days</code>) : onglet <a href="' . e(url('admin', ['action' => 'settings'])) . '">Paramètres</a>.</p>';
+        $enabled = array_filter(MSG_CHANNELS, fn ($c) => msg_channel_enabled($c), ARRAY_FILTER_USE_KEY);
+        $test = $enabled ? '<form method="post" class="row g-2 align-items-end" action="' . e(url('admin', ['action' => 'msg_test'])) . '">' . csrf_field()
+            . '<div class="col-sm-5"><label class="form-label small mb-0">Numéro</label><input class="form-control form-control-sm" name="phone" required value="' . e(current_user()['phone'] ?? '') . '" placeholder="6 99 00 00 00"></div>'
+            . '<div class="col-sm-4"><label class="form-label small mb-0">Canal</label><select class="form-select form-select-sm" name="channel">' . options($enabled, null, false) . '</select></div>'
+            . '<div class="col-sm-3"><button class="btn btn-sm btn-neo w-100"><i class="bi bi-send"></i> Essayer</button></div></form>' : empty_state('Aucun canal activé.');
+        echo '<div class="row g-3"><div class="col-lg-7">' . card('<i class="bi bi-gear"></i> Configuration', $h) . '</div><div class="col-lg-5">' . card('<i class="bi bi-send-check"></i> Message d\'essai', $test) . '</div></div>';
+        $where = [];
+        $params = [];
+        period_filter('m.created_at', $where, $params, date('Y-m-d', strtotime('-7 days')));
+        if (($st = input('status')) && isset(LABELS['message_status'][$st])) {
+            $where[] = 'm.status = ?';
+            $params[] = $st;
+        }
+        $msgs = all('SELECT m.*, u.full_name FROM message_outbox m LEFT JOIN users u ON u.id = m.user_id' . where_sql($where) . ' ORDER BY m.id DESC LIMIT 1000', $params);
+        $stats = array_column(all("SELECT status, COUNT(*) n FROM message_outbox WHERE created_at >= CURDATE() - INTERVAL 7 DAY GROUP BY status"), 'n', 'status');
+        echo filter_bar([ffield('date_from', 'Du', 'date'), ffield('date_to', 'Au', 'date'), ffield('status', 'Statut', 'select', label_options('message_status', input('status')))], 'admin', ['action' => 'messages']);
+        $links = ['spontaneous_visit' => ['spontaneous', 'Visite'], 'invitation' => ['invitations', 'Invitation']];
+        $h = '<table class="table table-sm datatable small align-middle"><thead><tr><th>Date</th><th>Canal</th><th>Destinataire</th><th>Message</th><th>Statut</th><th>Objet</th><th></th></tr></thead><tbody>';
+        foreach ($msgs as $m) {
+            $obj = isset($links[$m['related_type']]) ? '<a href="' . e(url($links[$m['related_type']][0], ['action' => 'view', 'id' => $m['related_id']])) . '">' . $links[$m['related_type']][1] . '</a>' : e($m['related_type']);
+            $h .= '<tr><td data-order="' . e($m['created_at']) . '">' . fmt_dt($m['created_at'], 'd/m/Y H:i:s') . '</td><td>' . e(MSG_CHANNELS[$m['channel']] ?? $m['channel']) . '</td>'
+                . '<td>' . e($m['recipient']) . ($m['full_name'] ? '<div class="text-muted">' . e($m['full_name']) . '</div>' : '') . '</td>'
+                . '<td style="max-width:28rem">' . nl2br(e(msg_redact($m['body']))) . '</td>'
+                . '<td>' . status_badge('message_status', $m['status']) . ($m['attempts'] > 1 ? ' <span class="text-muted">×' . (int) $m['attempts'] . '</span>' : '')
+                . ($m['last_error'] ? '<div class="text-danger">' . e($m['last_error']) . '</div>' : '') . ($m['sent_at'] ? '<div class="text-muted">' . fmt_dt($m['sent_at'], 'H:i:s') . '</div>' : '') . '</td>'
+                . '<td>' . $obj . '</td><td>' . ($m['status'] === 'echec' ? post_button(url('admin', ['action' => 'msg_retry']), 'Renvoyer', ['message_id' => $m['id']], 'btn-outline-primary btn-sm') : '') . '</td></tr>';
+        }
+        echo card('Messages des 7 derniers jours : ' . (int) ($stats['envoye'] ?? 0) . ' envoyé(s), ' . (int) ($stats['echec'] ?? 0) . ' échec(s), ' . (int) (($stats['en_attente'] ?? 0) + ($stats['en_cours'] ?? 0)) . ' en attente',
+            $msgs ? $h . '</tbody></table>' : empty_state('Aucun message sur la période.'));
+        break;
+
     case 'backups':
         require_perm('admin.backup');
         $list = backup_list();
@@ -479,6 +572,12 @@ switch ($action) {
     case 'diagnostic':
         require_perm('admin.settings');
         $icons = ['ok' => '<i class="bi bi-check-circle-fill text-success"></i>', 'warn' => '<i class="bi bi-exclamation-triangle-fill text-warning"></i>', 'error' => '<i class="bi bi-x-circle-fill text-danger"></i>'];
+        $pendingMig = migrations_pending();
+        if ($pendingMig) {
+            echo '<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2"><div><i class="bi bi-database-up"></i> <strong>Mise à jour de la base de données disponible :</strong> '
+                . e(implode(' ; ', $pendingMig)) . '.<div class="small">Faites d\'abord une sauvegarde. Les données existantes sont conservées.</div></div>'
+                . '<div class="ms-auto">' . post_button(url('admin', ['action' => 'migrate']), 'Mettre à jour la base', [], 'btn-warning', 'Mettre à jour la structure de la base de données maintenant ? (une sauvegarde préalable est recommandée)', 'database-up') . '</div></div>';
+        }
         $all = diagnostic_checks();
         $errors = 0;
         foreach ($all as $checks) {

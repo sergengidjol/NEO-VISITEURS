@@ -31,7 +31,8 @@ if (is_post()) {
                 }
                 return $svId;
             });
-            flash('success', 'Visite enregistrée. Le service sollicité a été notifié.');
+            $nMsg = messaging_ready() ? (int) val("SELECT COUNT(*) FROM message_outbox WHERE related_type = 'spontaneous_visit' AND related_id = ? AND status <> 'ignore'", [$svId]) : 0;
+            flash('success', 'Visite enregistrée. Le service sollicité a été notifié' . ($nMsg ? ' dans l\'application et par ' . $nMsg . ' message(s) sur téléphone.' : '.'));
             redirect('spontaneous', ['action' => 'view', 'id' => $svId]);
 
         case 'decide':
@@ -196,6 +197,30 @@ if ($action === 'view') {
         <?php elseif ($s['status'] === 'en_attente'): ?>
           <div class="alert alert-warning"><i class="bi bi-hourglass-split"></i> En attente de la réponse du service <?= e($s['department_name']) ?>. L'entrée n'est pas autorisée tant que le service n'a pas accepté.</div>
         <?php endif; ?>
+        <?php
+        // Alertes téléphone : qui a été prévenu, et contact direct si la réponse tarde
+        if (messaging_ready() && can('spontaneous.create', 'spontaneous.decide')) {
+            $sms = all("SELECT m.channel, m.status, m.last_error, m.created_at, m.sent_at, u.full_name FROM message_outbox m LEFT JOIN users u ON u.id = m.user_id
+                        WHERE m.related_type = 'spontaneous_visit' AND m.related_id = ? ORDER BY m.id", [$id]);
+            $h = '';
+            foreach ($sms as $m) {
+                $h .= '<li class="list-group-item small d-flex gap-2"><i class="bi bi-' . ($m['channel'] === 'whatsapp' ? 'whatsapp' : 'chat-text') . '"></i><span>' . e($m['full_name']) . ' – ' . e(MSG_CHANNELS[$m['channel']] ?? $m['channel']) . '</span>'
+                    . '<span class="ms-auto">' . status_badge('message_status', $m['status']) . ($m['sent_at'] ? ' <span class="text-muted">' . fmt_dt($m['sent_at'], 'H:i') . '</span>' : '') . '</span></li>';
+            }
+            if ($s['status'] === 'en_attente' && can('spontaneous.create')) {
+                $txt = 'Bonjour, ' . person_name($s) . ($s['organization'] ? ' (' . $s['organization'] . ')' : '') . ' vous attend à l\'accueil – ' . label('spontaneous_motif', $s['motif']) . '. Dossier ' . $s['reference'] . '.';
+                foreach (spontaneous_phone_deciders((int) $s['department_id']) as $u) {
+                    $wa = whatsapp_link($u['phone'], $txt);
+                    $h .= '<li class="list-group-item small d-flex flex-wrap gap-2 align-items-center"><i class="bi bi-person"></i>' . e($u['full_name'])
+                        . '<span class="ms-auto d-flex gap-1"><a class="btn btn-sm btn-outline-secondary py-0" href="tel:' . e(phone_e164($u['phone'])) . '"><i class="bi bi-telephone"></i> ' . e($u['phone']) . '</a>'
+                        . ($wa ? '<a class="btn btn-sm btn-outline-success py-0" href="' . e($wa) . '" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i></a>' : '') . '</span></li>';
+                }
+            }
+            if ($h !== '') {
+                echo card('<i class="bi bi-phone"></i> Service prévenu sur téléphone', '<ul class="list-group list-group-flush">' . $h . '</ul>');
+            }
+        }
+        ?>
         <?php if (in_array($s['status'], ['en_attente', 'acceptee', 'refusee'], true) && can('spontaneous.create')): ?>
           <?= card('Traitement à l\'accueil', '<p class="small text-muted">Le visiteur a été reçu au poste de garde sans entrer dans les bâtiments (ex. dépôt de courrier) : clôturez la visite, son historique est conservé.</p>'
               . '<form method="post" action="' . e($link('close')) . '" class="d-flex gap-2 mb-3">' . csrf_field() . '<input class="form-control" name="comment" placeholder="Commentaire"><button class="btn btn-outline-secondary text-nowrap">Clôturer sans accès</button></form>'

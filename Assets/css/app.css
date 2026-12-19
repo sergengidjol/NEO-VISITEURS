@@ -134,3 +134,16 @@ a { color: var(--neo-primary); }
   .app-sidebar, .app-topbar, .app-footer, .page-actions, .btn, form, .filter-bar { display: none !important; }
   .app-main { margin: 0; } .card { break-inside: avoid; }
 }
+
+/* Pré-enregistrement : QR code et code d'accès */
+.public-card { max-width: 440px; }
+.qr-box { width: 220px; max-width: 70vw; background: #fff; padding: .4rem; border: 1px solid var(--neo-line); border-radius: .5rem; }
+.qr-box svg { width: 100%; height: auto; display: block; }
+.qr-box-sm { width: 150px; }
+.invitation-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.9rem; font-weight: 700; letter-spacing: .18em; color: var(--neo-primary-dark); }
+#qr-scan video { width: 100%; max-height: 360px; object-fit: cover; border-radius: .5rem; background: #000; }
+.scan-input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+@media print {
+  .login-page { background: #fff !important; }
+  .public-card { box-shadow: none !important; }
+}

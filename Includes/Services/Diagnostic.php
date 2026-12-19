@@ -72,7 +72,10 @@ function diagnostic_checks(): array
         $present = array_column(all('SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE()'), 't');
         $missing = array_diff($expected, $present);
         $add('Base de données', 'Tables', $missing ? 'error' : 'ok', count($present) . ' / ' . count($expected) . ($missing ? ' – manquantes : ' . implode(', ', $missing) : ''),
-            'Réinstallez la base : php Database/install.php --fresh --yes (après sauvegarde si elle contient des données).');
+            'Mettez à jour la base (bouton « Mettre à jour la base » ci-dessus ou php Database/migrate.php) ; si des tables d\'origine manquent, réinstallez : php Database/install.php --fresh --yes (après sauvegarde).');
+        $pending = migrations_pending();
+        $add('Base de données', 'Mises à jour', $pending ? 'error' : 'ok', $pending ? implode(' ; ', $pending) : 'aucune en attente',
+            'Cliquez sur « Mettre à jour la base » en haut de cette page, ou lancez : php Database/migrate.php');
         $cols = array_column(all("SELECT column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reference_sequences'"), 'c');
         $add('Base de données', 'Version du schéma', in_array('seq_value', $cols, true) ? 'ok' : 'error',
             in_array('seq_value', $cols, true) ? 'à jour' : 'ancienne version (colonne seq_value absente)', 'Réinstallez la base avec la version actuelle de Database/schema.sql.');
@@ -87,6 +90,14 @@ function diagnostic_checks(): array
     $dump = mysql_binary('mysqldump', 'mariadb-dump');
     $add('Base de données', 'Outil de sauvegarde (mysqldump)', is_file($dump) ? 'ok' : 'warn',
         $dump, 'Renseignez MYSQL_BIN_DIR dans .env (Laragon : C:/laragon/bin/mysql/mysql-8.x/bin).');
+
+    // --- Messages SMS / WhatsApp ----------------------------------------
+    foreach (msg_config_status() as [$label, $state, $detail]) {
+        $add('Messages', $label, $state, $detail, 'Renseignez le fournisseur dans .env (MSG_SMS_DRIVER, MSG_WHATSAPP_DRIVER et leurs identifiants) : voir le guide d\'administration, § Messages.');
+    }
+    $base = config('url');
+    $add('Messages', 'Adresse des liens envoyés (APP_URL)', $base === '' ? 'warn' : 'ok', $base === '' ? 'non renseignée : adresse du poste utilisé' : $base,
+        'Renseignez APP_URL dans .env avec l\'adresse joignable depuis les téléphones (HTTPS si les téléphones sont hors du réseau interne).');
 
     // --- Navigateur / caméra ---------------------------------------------
     $host = strtolower((string) parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'), PHP_URL_HOST));

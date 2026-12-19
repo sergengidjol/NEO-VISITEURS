@@ -51,6 +51,8 @@ CREATE TABLE users (
   full_name VARCHAR(150) NOT NULL,
   email VARCHAR(150) NULL,
   phone VARCHAR(40) NULL,
+  notify_sms TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Alertes par SMS (si un téléphone est renseigné)',
+  notify_whatsapp TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Alertes par WhatsApp',
   department_id INT UNSIGNED NULL,
   job_title VARCHAR(150) NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
@@ -885,6 +887,79 @@ CREATE TABLE notifications (
   INDEX idx_notif_user (user_id, is_read, created_at),
   UNIQUE KEY uq_notif_dedupe (user_id, dedupe_key),
   CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/* Messages SMS / WhatsApp : file d'attente d'envoi et historique */
+CREATE TABLE message_outbox (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  channel ENUM('sms','whatsapp') NOT NULL,
+  recipient VARCHAR(30) NOT NULL,
+  user_id INT UNSIGNED NULL,
+  body TEXT NOT NULL,
+  status ENUM('en_attente','en_cours','envoye','echec','ignore') NOT NULL DEFAULT 'en_attente',
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  last_error VARCHAR(255) NULL,
+  provider_id VARCHAR(120) NULL,
+  related_type VARCHAR(40) NULL,
+  related_id INT UNSIGNED NULL,
+  created_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  next_attempt_at DATETIME NULL,
+  sent_at DATETIME NULL,
+  INDEX idx_msg_status (status, next_attempt_at),
+  INDEX idx_msg_related (related_type, related_id),
+  CONSTRAINT fk_msg_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/* Liens d'action à usage unique envoyés par SMS / WhatsApp (seule l'empreinte du jeton est conservée) */
+CREATE TABLE action_tokens (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  purpose VARCHAR(40) NOT NULL,
+  entity_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  used_ip VARCHAR(45) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tok_entity (purpose, entity_id),
+  CONSTRAINT fk_tok_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/* Pré-enregistrement des visiteurs (invitation avec code d'accès / QR code) */
+CREATE TABLE invitations (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  reference VARCHAR(30) NOT NULL UNIQUE,
+  code CHAR(8) NOT NULL UNIQUE COMMENT 'Code d''accès lu par QR code ou saisi à l''accueil',
+  access_token CHAR(64) NOT NULL UNIQUE COMMENT 'Lien personnel du visiteur (page du QR code)',
+  visitor_id INT UNSIGNED NOT NULL,
+  host_user_id INT UNSIGNED NOT NULL,
+  department_id INT UNSIGNED NOT NULL,
+  motif VARCHAR(40) NOT NULL,
+  motif_details VARCHAR(255) NULL,
+  expected_date DATE NOT NULL,
+  expected_time TIME NULL,
+  valid_to DATE NOT NULL,
+  visitor_message VARCHAR(255) NULL,
+  status ENUM('prevue','arrivee','annulee','expiree') NOT NULL DEFAULT 'prevue',
+  spontaneous_visit_id INT UNSIGNED NULL COMMENT 'Dernière visite enregistrée à l''arrivée',
+  checkin_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  arrived_at DATETIME NULL,
+  checked_in_by INT UNSIGNED NULL,
+  sent_at DATETIME NULL,
+  sent_channels VARCHAR(60) NULL,
+  cancelled_at DATETIME NULL,
+  cancelled_by INT UNSIGNED NULL,
+  cancel_reason VARCHAR(255) NULL,
+  created_by INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_inv_status (status, expected_date),
+  CONSTRAINT fk_inv_visitor FOREIGN KEY (visitor_id) REFERENCES visitors(id),
+  CONSTRAINT fk_inv_host FOREIGN KEY (host_user_id) REFERENCES users(id),
+  CONSTRAINT fk_inv_dept FOREIGN KEY (department_id) REFERENCES departments(id),
+  CONSTRAINT fk_inv_sv FOREIGN KEY (spontaneous_visit_id) REFERENCES spontaneous_visits(id),
+  CONSTRAINT fk_inv_creator FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE audit_logs (

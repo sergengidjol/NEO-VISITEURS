@@ -61,7 +61,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, TRIGGER,
 - **Base de test uniquement** : `php Database/test_data.php` ajoute un jeu de données d'essai. Il contient :
   - 30 visiteurs avec photo, répartis dans les services ;
   - 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) avec travailleurs, formations et autorisations ;
-  - 5 groupes ou délégations.
+  - 5 groupes ou délégations ;
+  - 4 visiteurs pré-enregistrés avec QR code.
 
   Le script passe par les règles métier du logiciel et s'exécute en une seule transaction : en cas d'erreur, rien n'est ajouté. Une seconde exécution est refusée, sauf avec `--force`. `php Database/test_data_logistique.php` ajoute de la même façon 15 véhicules (9 camions, 4 berlines, 2 motos), 10 livraisons et 4 réceptions. Pour revenir en arrière, restaurez une sauvegarde faite avant, ou réinstallez avec `install.php --fresh`.
 
@@ -176,6 +177,10 @@ Toutes ces opérations sont tracées dans le journal d'audit.
 | `photo_retention_months` | 24 | Conservation des photographies |
 | `data_retention_months` | 60 | Conservation indicative des historiques |
 | `privacy_notice` | texte | Mention d'information affichée aux personnes photographiées |
+| `msg_alert_spontaneous` | 1 | SMS / WhatsApp au service sollicité (visiteur à l'accueil) et à l'hôte (arrivée d'un visiteur pré-enregistré) |
+| `msg_decision_link_minutes` | 120 | Validité du lien « Accepter / Refuser » envoyé au responsable (0 = message sans lien) |
+| `msg_country_code` | 237 | Indicatif ajouté aux numéros saisis sans indicatif (6 99 00 00 00 → +237 699 00 00 00) |
+| `invitation_max_days` | 30 | Durée maximale de validité d'une invitation (pré-enregistrement) |
 
 **Les durées de conservation sont des valeurs provisoires : elles doivent être validées par la Direction et le juriste de NEO INDUSTRY.**
 
@@ -187,7 +192,7 @@ Départements, catégories de visiteurs, zones (générales, restreintes, interd
 
 | Commande | Fréquence | Contenu |
 |---|---|---|
-| `php cron.php` | toutes les 10 minutes | Expirations, échéances, présences tardives, badges non restitués, véhicules présents, écarts d'effectif |
+| `php cron.php` | toutes les 5 à 10 minutes | Expirations, échéances, présences tardives, badges non restitués, véhicules présents, écarts d'effectif, nouvelles tentatives des SMS / WhatsApp en échec, invitations expirées |
 | `php cron.php --daily` | chaque nuit (01:30) | Ce qui précède + purge des photos hors délai + sauvegarde complète (30 dernières conservées) |
 
 Windows : Planificateur de tâches → action `C:\laragon\bin\php\php-8.x\php.exe`, argument `C:\laragon\www\NEO-VISITEURS\cron.php`.
@@ -216,7 +221,7 @@ Voir [SAUVEGARDE_RESTAURATION.md](SAUVEGARDE_RESTAURATION.md).
 1. Sauvegarde complète (`php Database/backup.php`).
 2. Remplacer les fichiers, sauf `.env`, `Uploads/` et `storage/`.
 3. `composer install --no-dev`.
-4. Appliquer les éventuels scripts de migration fournis.
+4. Mettre à jour la base : `php Database/migrate.php` (ou *Administration → Diagnostic → Mettre à jour la base*). Les migrations conservent les données et peuvent être relancées sans risque ; `php Database/migrate.php --check` liste celles en attente sans rien modifier.
 5. Lancer `php tests/run_tests.php` sur un environnement de recette avant la production.
 
 
@@ -234,3 +239,46 @@ Voir [SAUVEGARDE_RESTAURATION.md](SAUVEGARDE_RESTAURATION.md).
   - `favicon.png`, `apple-touch-icon.png` et `favicon.ico` (aussi à la racine) : icône de l'onglet du navigateur.
 
   Pour changer de logo, remplacez ces fichiers en gardant les mêmes noms, puis rechargez avec Ctrl+F5.
+
+## 13. Messages SMS / WhatsApp et pré-enregistrement
+
+### 13.1 Ce qui est envoyé
+
+| Événement | Destinataire | Contenu |
+|---|---|---|
+| Visiteur spontané enregistré à l'accueil | Membres du service sollicité ayant le droit `spontaneous.decide`, un téléphone et l'alerte activée | « X est à l'accueil… » + lien personnel **Accepter / Refuser** |
+| Visiteur pré-enregistré | Le visiteur | Date, personne visitée, **code d'accès** et lien vers son **QR code** |
+| Arrivée d'un visiteur pré-enregistré | La personne visitée | « Votre visiteur X est arrivé à l'accueil » |
+| Invitation annulée (case cochée) | Le visiteur | Annulation, code désactivé |
+
+La notification dans l'application est toujours créée ; le message sur téléphone s'y ajoute. Les messages passent par une file d'attente (*Administration → Messages SMS / WhatsApp*) : un fournisseur indisponible ne bloque jamais l'accueil, les échecs sont réessayés par `cron.php` (4 tentatives, abandon après 6 heures), et un message en échec peut être renvoyé à la main.
+
+### 13.2 Choisir un fournisseur (`.env`)
+
+**Sans configuration, rien n'est envoyé** : le pilote `log` écrit les messages dans `storage/logs/messages.log` (formation, essais). Pour un envoi réel, il faut un compte chez un fournisseur et ses **identifiants (clés d'API), à saisir uniquement dans `.env`** :
+
+| Pilote | Variables | Remarques |
+|---|---|---|
+| `MSG_SMS_DRIVER=orange` | `MSG_ORANGE_CLIENT_ID`, `MSG_ORANGE_CLIENT_SECRET`, `MSG_ORANGE_SENDER` | Orange SMS API (developer.orange.com), disponible au Cameroun |
+| `MSG_SMS_DRIVER=http` | `MSG_SMS_HTTP_URL`, `MSG_SMS_HTTP_BODY`, `MSG_SMS_HTTP_HEADERS`… | Toute passerelle SMS locale ou agrégateur offrant une API HTTP : adapter le modèle de requête (variables `{to}`, `{to_digits}`, `{to_local}`, `{message}`, `{sender}`) |
+| `MSG_SMS_DRIVER=twilio` / `MSG_WHATSAPP_DRIVER=twilio` | `MSG_TWILIO_SID`, `MSG_TWILIO_TOKEN`, `MSG_TWILIO_FROM`, `MSG_TWILIO_WHATSAPP_FROM` | International ; WhatsApp soumis aux règles de modèles de Meta |
+| `MSG_WHATSAPP_DRIVER=whatsapp_cloud` | `MSG_WA_TOKEN`, `MSG_WA_PHONE_NUMBER_ID`, `MSG_WA_TEMPLATE` | WhatsApp Business (Meta). Un message à l'initiative de l'entreprise exige un **modèle approuvé** : créer dans le gestionnaire WhatsApp un modèle « Utilitaire », langue *fr*, nommé `neo_alerte`, corps `NEO VISITEURS : {{1}}` |
+
+Puis : *Administration → Messages SMS / WhatsApp → Message d'essai*. L'état de la configuration apparaît aussi dans *Diagnostic*. L'extension PHP `curl` (activée par défaut sous Laragon) est recommandée.
+
+### 13.3 Les liens envoyés
+
+- `APP_URL` doit être l'adresse **joignable depuis les téléphones**. Sur le Wi-Fi de l'usine, l'adresse interne suffit. Depuis le réseau mobile, l'application doit être publiée en **HTTPS** : l'application refuse toute page en HTTP depuis l'extérieur.
+- Le lien « Accepter / Refuser » (`page=respond`) ne demande pas de connexion. Il est **personnel** (un par responsable), **à usage unique** et **limité dans le temps** (`msg_decision_link_minutes`). Il ne permet que de répondre à cette visite, et seule son empreinte est conservée en base. La décision est journalisée au nom du responsable, avec la mention « lien SMS ». Pour désactiver ces liens, mettez `msg_decision_link_minutes` à 0 : le message invite alors à répondre dans l'application.
+- La page du visiteur (`page=invitation`) affiche son QR code ; elle est accessible par un jeton aléatoire de 64 caractères. Les jetons sont masqués dans l'historique des messages une fois l'envoi fait.
+
+### 13.4 Droits et préférences
+
+- `invitations.create` (pré-enregistrer ses visiteurs) : DG, DI, Sécurité, Responsable Sécurité, QHSE, Assistance de Direction, Communication, Responsables de service.
+- `invitations.view` (voir toutes les invitations) : DG, Sécurité, Responsable Sécurité, Agents de sécurité, Consultation. Les autres ne voient que les invitations dont ils sont l'hôte ou l'auteur. L'enregistrement de l'arrivée exige `spontaneous.create` (accueil).
+- Chaque utilisateur renseigne son téléphone et choisit SMS / WhatsApp dans *Mon profil* ; l'administrateur peut le faire dans la fiche utilisateur. Par défaut : SMS activé, WhatsApp désactivé.
+
+### 13.5 Codes d'accès et douchettes
+
+Les codes comptent 8 caractères, sans 0/O, 1/I ni A, Q, W, Z, M. Une **douchette** (lecteur de QR code USB) configurée en clavier américain sur un poste AZERTY tape `&é"'(-è_çà` au lieu des chiffres : l'application les reconvertit automatiquement. La lecture par **caméra** du poste exige, comme la photo, HTTPS ou `localhost` (§4.1).
+

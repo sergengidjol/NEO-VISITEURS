@@ -44,6 +44,8 @@ INSERT INTO permissions (code, module, label) VALUES
 ('spontaneous.view','Visites spontanées','Consulter les visites spontanées'),
 ('spontaneous.create','Visites spontanées','Enregistrer une visite spontanée'),
 ('spontaneous.decide','Visites spontanées','Accepter ou refuser de recevoir un visiteur'),
+('invitations.view','Pré-enregistrement','Consulter les visiteurs pré-enregistrés (accueil, scan du QR code)'),
+('invitations.create','Pré-enregistrement','Pré-enregistrer ses visiteurs (invitation avec QR code)'),
 ('groups.view','Groupes','Consulter les groupes et délégations'),
 ('groups.manage','Groupes','Gérer les participants et contrôler les effectifs'),
 ('contractors.view','Prestataires','Consulter les prestataires'),
@@ -189,6 +191,14 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code = 'remote.access'
 WHERE r.code IN ('DG','DI','SEC_RESP','QHSE');
 
+/* Pré-enregistrement des visiteurs (invitation avec QR code) */
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code = 'invitations.create'
+WHERE r.code IN ('DG','DI','SEC','SEC_RESP','QHSE','AD','COM','SERVICE_RESP');
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r JOIN permissions p ON p.code = 'invitations.view'
+WHERE r.code IN ('DG','SEC','SEC_RESP','SEC_AGENT','CONSULT');
+
 /* --------------------------------------------------------------------- */
 /* Catégories de visiteurs (classification DG) */
 /* --------------------------------------------------------------------- */
@@ -243,6 +253,10 @@ INSERT INTO system_settings (setting_key, setting_value, description) VALUES
 ('authorization_alert_days','7','Nombre de jours avant expiration pour alerter (autorisations, contrats, documents)'),
 ('presence_alert_hour','19:00','Heure au-delà de laquelle une présence sans sortie génère une alerte'),
 ('group_time_max_delay','120','Groupes : retard maximal (minutes) accepté pour l''heure commune d''arrivée / de départ'),
+('msg_alert_spontaneous','1','SMS / WhatsApp au service sollicité quand un visiteur se présente à l''accueil (1 = oui)'),
+('msg_decision_link_minutes','120','Durée de validité (minutes) du lien « Accepter / Refuser » envoyé par SMS / WhatsApp (0 = pas de lien)'),
+('msg_country_code','237','Indicatif pays ajouté aux numéros saisis sans indicatif (237 = Cameroun)'),
+('invitation_max_days','30','Pré-enregistrement : durée maximale de validité d''une invitation (jours)'),
 ('required_qhse_types','formation_securite','Types de justificatifs QHSE obligatoires pour un travailleur (séparés par ,)'),
 ('login_max_attempts','5','Nombre maximal de tentatives de connexion échouées'),
 ('login_lock_minutes','15','Durée de blocage après tentatives échouées (minutes)'),

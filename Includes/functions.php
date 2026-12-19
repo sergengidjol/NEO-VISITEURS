@@ -493,7 +493,8 @@ function person_name(array $r, string $prefix = ''): string
 
 function audit(string $action, string $module, ?string $entityType = null, int|string|null $entityId = null, mixed $old = null, mixed $new = null): void
 {
-    $u = $_SESSION['user'] ?? null;
+    // Acteur hors session (lien d'action reçu par SMS / WhatsApp) : défini par la page publique
+    $u = $_SESSION['user'] ?? ($GLOBALS['audit_actor'] ?? null);
     insert('audit_logs', [
         'user_id'     => $u['id'] ?? null,
         'username'    => $u['username'] ?? (PHP_SAPI === 'cli' ? 'system' : null),

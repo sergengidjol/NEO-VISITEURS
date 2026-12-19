@@ -9,6 +9,7 @@ return [
     'dashboard'     => ['Modules/Dashboard/index.php', ['dashboard.view'], 'Tableau de bord', 'speedometer2', 1],
     'visits'        => ['Modules/Visites_Programmees/index.php', ['visits.view'], 'Visites programmées', 'calendar-check', 2],
     'spontaneous'   => ['Modules/Visites_Spontanees/index.php', ['spontaneous.view'], 'Visites spontanées', 'person-walking', 3],
+    'invitations'   => ['Modules/Invitations/index.php', ['invitations.view', 'invitations.create', 'spontaneous.create'], 'Visiteurs attendus', 'qr-code', 3.2],
     'visitors'      => ['Modules/Visiteurs/index.php', ['identification.view', 'identification.capture', 'movements.view', 'spontaneous.view', 'visits.view'], 'Registre des visiteurs', 'person-vcard', 3.5],
     'groups'        => ['Modules/Groupes/index.php', ['groups.view'], 'Groupes', 'people', 4],
     'contractors'   => ['Modules/Prestataires/index.php', ['contractors.view'], 'Prestataires', 'building-gear', 5],

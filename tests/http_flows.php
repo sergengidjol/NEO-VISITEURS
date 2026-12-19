@@ -19,6 +19,10 @@ $root = dirname(__DIR__);
 require_once $root . '/Config/environment.php';
 $testDb = env('DB_NAME', 'neo_visiteurs') . '_test';
 putenv("DB_NAME=$testDb");
+// Messages SMS / WhatsApp : pilote « journal » (aucun envoi réel), lien des messages vers le serveur de test
+putenv('MSG_SMS_DRIVER=log');
+putenv('MSG_WHATSAPP_DRIVER=log');
+putenv('APP_URL=http://127.0.0.1:8098');
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$root/Database/install.php") . ' --fresh --yes --demo > ' . (PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null'), $rc);
 if ($rc !== 0) {
     exit("Échec de l'installation de la base de test.\n");
@@ -30,7 +34,7 @@ $port = 8098;
 $base = "http://127.0.0.1:$port/index.php";
 $proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $root, "$root/router.php"],
     [1 => ['file', config('storage_dir') . '/logs/test-server.log', 'a'], 2 => ['file', config('storage_dir') . '/logs/test-server.log', 'a']],
-    $pipes, $root, array_merge(getenv(), ['DB_NAME' => $testDb, 'APP_DEBUG' => '1']));
+    $pipes, $root, array_merge(getenv(), ['DB_NAME' => $testDb, 'APP_DEBUG' => '1', 'MSG_SMS_DRIVER' => 'log', 'MSG_WHATSAPP_DRIVER' => 'log', 'APP_URL' => 'http://127.0.0.1:8098']));
 usleep(700000);
 register_shutdown_function(fn () => proc_terminate($proc));
 
@@ -275,6 +279,125 @@ $h = http('rh', "page=visitors&action=view&id=$visitorId")['body'];
 ok('Fiche visiteur : visites rattachées', str_contains($h, 'Fiche visiteur') && str_contains($h, $ref));
 $h = http('agent1', 'page=search&q=Grace')['body'];
 ok('Recherche globale → fiche visiteur', str_contains($h, "page=visitors&amp;action=view&amp;id=$visitorId"));
+
+echo "\n— Alerte SMS / WhatsApp au service visité —\n";
+$msgLog = config('storage_dir') . '/logs/messages.log';
+$logFrom = is_file($msgLog) ? filesize($msgLog) : 0;
+$newLog = function () use ($msgLog, &$logFrom): string {
+    for ($i = 0; $i < 20; $i++) {
+        clearstatcache();
+        $c = is_file($msgLog) ? (string) file_get_contents($msgLog, false, null, $logFrom) : '';
+        if ($c !== '') {
+            $logFrom += strlen($c);
+            return $c;
+        }
+        usleep(150000);
+    }
+    return '';
+};
+q("UPDATE users SET phone = '6 99 11 22 33', notify_sms = 1, notify_whatsapp = 1 WHERE username = 'rh'");
+$rhId = (int) val("SELECT id FROM users WHERE username = 'rh'");
+$s = submit('agent1', 'page=spontaneous&action=new', 'action=save', ['last_name' => 'Tchoua', 'first_name' => 'Line', 'organization' => 'Cabinet LT',
+    'id_type' => 'cni', 'id_number' => 'SMS-1', 'motif' => 'rencontre_responsable', 'department_id' => $dept('RH'), 'transport_mode' => 'pieton']);
+$sid2 = (int) val('SELECT MAX(id) FROM spontaneous_visits');
+ok('Visite spontanée : service prévenu par SMS et WhatsApp', str_contains($s[1], '2 message(s)'), $s[1]);
+$log = $newLog();
+ok('Message journalisé vers le numéro du responsable (+237)', substr_count($log, '+237699112233') === 2 && str_contains($log, 'TCHOUA Line'), $log);
+preg_match_all('/page=respond&t=([a-f0-9]{48})/', $log, $tm);
+$tokens = $tm[1];
+ok('Lien personnel « Accepter / Refuser » dans chaque message (un lien par responsable)', count($tokens) === 2 && count(array_unique($tokens)) === 1);
+ok('Jeton masqué dans l\'historique après envoi', !val("SELECT COUNT(*) FROM message_outbox WHERE body LIKE ?", ['%' . ($tokens[0] ?? 'x') . '%'])
+    && (int) val("SELECT COUNT(*) FROM message_outbox WHERE related_type = 'spontaneous_visit' AND related_id = ? AND status = 'envoye'", [$sid2]) === 2);
+$h = http('telephone', 'page=respond&t=' . str_repeat('a', 48));
+ok('Lien inconnu refusé', $h['code'] === 404 && str_contains($h['body'], 'Lien invalide'));
+$h = http('telephone', 'page=respond&t=' . ($tokens[0] ?? ''));
+ok('Page de réponse sur le téléphone (sans connexion)', $h['code'] === 200 && str_contains($h['body'], 'Un visiteur vous attend') && str_contains($h['body'], 'TCHOUA Line'));
+$f = form_of($h['body'], 'page=respond');
+$r = http('telephone', 'page=respond&t=' . ($tokens[0] ?? ''), ['_csrf' => $f['fields']['_csrf'] ?? '', 'decision' => 'refuse', 'comment' => '']);
+ok('Refus sans motif rejeté (lien toujours utilisable)', str_contains($r['body'], 'Réponse non enregistrée') && val('SELECT status FROM spontaneous_visits WHERE id = ?', [$sid2]) === 'en_attente'
+    && !val('SELECT used_at FROM action_tokens WHERE token_hash = ?', [hash('sha256', $tokens[0] ?? '')]));
+$r = http('telephone', 'page=respond&t=' . ($tokens[0] ?? ''), ['_csrf' => $f['fields']['_csrf'] ?? '', 'decision' => 'accept', 'comment' => '']);
+ok('Acceptation depuis le téléphone', str_contains($r['body'], 'Visite acceptée') && val('SELECT status FROM spontaneous_visits WHERE id = ?', [$sid2]) === 'acceptee'
+    && (int) val('SELECT host_decision_by FROM spontaneous_visits WHERE id = ?', [$sid2]) === $rhId);
+ok('Décision journalisée au nom du responsable (lien SMS)', (bool) val("SELECT COUNT(*) FROM audit_logs WHERE action = 'decision_par_lien' AND entity_id = ? AND user_id = ? AND username LIKE '%lien SMS%'", [$sid2, $rhId]));
+ok('Agent de sécurité informé de la décision', (bool) val("SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id WHERE u.username = 'agent1' AND n.title LIKE 'Entrée ACCEPTÉE : TCHOUA%'"));
+$r = http('telephone', 'page=respond&t=' . ($tokens[1] ?? ''), ['_csrf' => $f['fields']['_csrf'] ?? '', 'decision' => 'refuse', 'comment' => 'Trop tard']);
+ok('Lien réutilisé : demande déjà traitée, aucune modification', str_contains($r['body'], 'Visite déjà acceptée') && val('SELECT status FROM spontaneous_visits WHERE id = ?', [$sid2]) === 'acceptee');
+$h = http('agent1', "page=spontaneous&action=view&id=$sid2")['body'];
+ok('Fiche de visite : messages envoyés visibles par l\'agent', str_contains($h, 'Service prévenu sur téléphone') && str_contains($h, 'Envoyé'));
+submit('agent1', 'page=spontaneous&action=new', 'action=save', ['last_name' => 'Kemajou', 'first_name' => 'Rita', 'motif' => 'demande_emploi',
+    'department_id' => $dept('RH'), 'transport_mode' => 'pieton', 'without_id' => '1', 'without_id_justification' => 'Oubli']);
+$sid3 = (int) val('SELECT MAX(id) FROM spontaneous_visits');
+preg_match('/page=respond&t=([a-f0-9]{48})/', $newLog(), $tm);
+q("UPDATE action_tokens SET expires_at = NOW() - INTERVAL 1 MINUTE WHERE purpose = 'spontaneous_decision' AND entity_id = ?", [$sid3]);
+$h = http('telephone', 'page=respond&t=' . ($tm[1] ?? ''))['body'];
+ok('Lien expiré : plus de bouton « Accepter »', str_contains($h, 'Ce lien a expiré') && !str_contains($h, 'name="decision"'), mb_substr(strip_tags($h), 0, 400) . ' / ' . ($tm[1] ?? 'pas de jeton'));
+q("UPDATE users SET notify_sms = 0, notify_whatsapp = 0 WHERE username = 'rh'");
+$s = submit('agent1', 'page=spontaneous&action=new', 'action=save', ['last_name' => 'Ngo', 'first_name' => 'Anne', 'motif' => 'demande_stage',
+    'department_id' => $dept('RH'), 'transport_mode' => 'pieton', 'without_id' => '1', 'without_id_justification' => 'Oubli']);
+ok('Alertes désactivées dans le profil : aucun message', str_ends_with($s[1], 'notifié.') || !str_contains($s[1], 'message(s)'), $s[1]);
+q("UPDATE users SET notify_sms = 1 WHERE username = 'rh'");
+
+echo "\n— Pré-enregistrement avec QR code —\n";
+$s = submit('rh', 'page=invitations&action=new', 'action=save', ['last_name' => 'Fotso', 'first_name' => 'Paul', 'organization' => 'Audit Conseil',
+    'phone' => '677 00 11 22', 'host_user_id' => (string) $rhId, 'motif' => 'rencontre_professionnelle', 'expected_date' => today(), 'expected_time' => '10:00', 'channels' => ['sms']]);
+$inv = one('SELECT * FROM invitations ORDER BY id DESC LIMIT 1');
+ok('Visiteur pré-enregistré par la personne visitée', success($s) && $inv && str_contains($s[1], invitation_code_display($inv['code'])), $s[1]);
+ok('Code d\'accès sans caractères ambigus', (bool) preg_match('/^[' . INVITATION_CODE_ALPHABET . ']{8}$/', (string) ($inv['code'] ?? '')));
+$log = $newLog();
+ok('Invitation envoyée par SMS au visiteur (code + lien du QR code)', str_contains($log, '+237677001122') && str_contains($log, invitation_code_display($inv['code'])) && str_contains($log, 'page=invitation&t=' . $inv['access_token']), $log);
+$h = http('visiteur', 'page=invitation&t=' . $inv['access_token']);
+ok('Page du visiteur : QR code et code d\'accès', $h['code'] === 200 && str_contains($h['body'], 'data-qr="' . $inv['code'] . '"') && str_contains($h['body'], 'qrcode.js'));
+ok('Page du visiteur : lien inconnu refusé', http('visiteur', 'page=invitation&t=' . str_repeat('0', 64))['code'] === 404);
+$h = http('rh', 'page=invitations')['body'];
+ok('Liste « Attendus aujourd\'hui »', str_contains($h, 'FOTSO Paul'));
+ok('Invitation invisible pour un autre service', http('com', 'page=invitations&action=view&id=' . $inv['id'])['code'] === 404);
+$h = http('agent1', 'page=invitations&action=scan')['body'];
+ok('Accueil : page de scan (douchette / caméra)', str_contains($h, 'scan-code') && str_contains($h, 'jsQR.js') && str_contains($h, 'FOTSO Paul'));
+$r = http('agent1', 'page=invitations&action=checkin&code=ZZZZ-ZZZZ');
+ok('Code inconnu refusé', str_contains((string) $r['location'], 'action=scan'));
+$azerty = strtolower(strtr($inv['code'], ['1' => '&', '2' => 'é', '3' => '"', '4' => "'", '5' => '(', '6' => '-', '7' => 'è', '8' => '_', '9' => 'ç']));
+$h = http('agent1', 'page=invitations&action=checkin&code=' . rawurlencode($azerty))['body'];
+ok('Code lu par une douchette sur clavier AZERTY reconnu', str_contains($h, 'INVITATION VALABLE'), $azerty);
+$s = submit('agent1', 'page=invitations&action=checkin&id=' . $inv['id'], 'action=checkin', ['id_type' => 'cni', 'id_number' => 'INV-CNI-1', 'photo_data' => $png]);
+$sv = one('SELECT * FROM spontaneous_visits ORDER BY id DESC LIMIT 1');
+ok('Arrivée : visite créée déjà acceptée par l\'hôte', success($s) && $sv['status'] === 'acceptee' && (int) $sv['host_decision_by'] === $rhId
+    && str_contains((string) $s[0]['location'], 'action=entry') && str_contains((string) $s[0]['location'], 'spontaneous_visit_id=' . $sv['id']), $s[1]);
+ok('Invitation marquée « arrivé », pièce enregistrée', val('SELECT status FROM invitations WHERE id = ?', [$inv['id']]) === 'arrivee'
+    && val('SELECT id_number FROM visitors WHERE id = ?', [$inv['visitor_id']]) === 'INV-CNI-1');
+ok('Hôte prévenu de l\'arrivée (application + SMS)', (bool) val("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND title LIKE 'Votre visiteur est arrivé : FOTSO%'", [$rhId])
+    && str_contains($newLog(), 'votre visiteur FOTSO Paul'));
+ok('Aucune demande d\'accord envoyée au service (déjà accepté)', !val("SELECT COUNT(*) FROM message_outbox WHERE related_type = 'spontaneous_visit' AND related_id = ?", [$sv['id']]));
+$h = http('agent1', 'page=invitations&action=checkin&id=' . $inv['id'])['body'];
+ok('Second passage le même jour refusé', str_contains($h, 'INVITATION NON VALABLE') && str_contains($h, 'déjà été enregistrée'));
+$badge = (string) val("SELECT id FROM badges WHERE status = 'disponible' ORDER BY id LIMIT 1");
+$s = submit('agent1', "page=movements&action=entry&visitor_id={$inv['visitor_id']}&person_type=visiteur&spontaneous_visit_id={$sv['id']}", 'action=entry', ['badge_id' => $badge, 'entry_point' => entry_points()[0]]);
+ok('Entrée et badge enregistrés ensuite au poste de garde', success($s) && val('SELECT COUNT(*) FROM visitor_movements WHERE spontaneous_visit_id = ? AND exit_at IS NULL', [$sv['id']]), $s[1]);
+$s = submit('rh', 'page=invitations&action=new', 'action=save', ['last_name' => 'Abena', 'first_name' => 'Cyr', 'phone' => '+237 655 44 33 22',
+    'host_user_id' => (string) $rhId, 'motif' => 'autre', 'motif_details' => 'Audit', 'expected_date' => date('Y-m-d', strtotime('+1 day')), 'valid_to' => date('Y-m-d', strtotime('+3 days')), 'channels' => ['sms', 'whatsapp']]);
+$inv2 = one('SELECT * FROM invitations ORDER BY id DESC LIMIT 1');
+ok('Invitation sur plusieurs jours, envoyée par SMS et WhatsApp', success($s) && $inv2['sent_channels'] === 'sms,whatsapp' && $inv2['valid_to'] > $inv2['expected_date'], $s[1]);
+$h = http('agent1', 'page=invitations&action=checkin&code=' . $inv2['code'])['body'];
+ok('Code pas encore valable la veille', str_contains($h, 'pas encore valable'));
+$newLog();
+$s = submit('rh', 'page=invitations&action=view&id=' . $inv2['id'], 'action=cancel', ['reason' => 'Audit reporté', 'tell_visitor' => '1']);
+ok('Annulation : visiteur prévenu, code désactivé', success($s) && val('SELECT status FROM invitations WHERE id = ?', [$inv2['id']]) === 'annulee' && str_contains($newLog(), 'est annulée'), $s[1]);
+ok('Page du visiteur : invitation annulée', str_contains(http('visiteur', 'page=invitation&t=' . $inv2['access_token'])['body'], 'annulée'));
+$s = submit('rh', 'page=invitations&action=new', 'action=save', ['last_name' => 'Hier', 'first_name' => 'Test', 'host_user_id' => (string) $rhId,
+    'motif' => 'rencontre_professionnelle', 'expected_date' => date('Y-m-d', strtotime('-1 day'))]);
+ok('Date passée refusée', str_contains($s[1], 'danger:'), $s[1]);
+
+echo "\n— Administration des messages —\n";
+$h = http('superadmin', 'page=admin&action=messages')['body'];
+ok('Historique des messages, jetons masqués', str_contains($h, 'Messages des 7 derniers jours') && !str_contains($h, $inv['access_token']) && !str_contains($h, $tokens[0] ?? 'zz'));
+$s = submit('superadmin', 'page=admin&action=messages', 'action=msg_test', ['phone' => '699000099', 'channel' => 'sms']);
+ok('Message d\'essai', success($s) && str_contains($s[1], 'journal'), $s[1]);
+$h = http('superadmin', 'page=admin&action=diagnostic')['body'];
+ok('Diagnostic : base à jour, état des messages', !str_contains($h, 'Mise à jour de la base de données disponible') && str_contains($h, 'Journal (aucun envoi)'));
+$s = submit('rh', 'page=profile', 'action=contact', ['phone' => '6 99 11 22 33', 'notify_whatsapp' => '1']);
+ok('Profil : préférences d\'alerte enregistrées', success($s) && (int) val('SELECT notify_whatsapp FROM users WHERE id = ?', [$rhId]) === 1, $s[1]);
+$s = submit('rh', 'page=profile', 'action=contact', ['phone' => 'abc']);
+ok('Profil : numéro invalide refusé', str_contains($s[1], 'danger:'), $s[1]);
 
 echo "\n— Prestataires —\n";
 $cid = (int) val("SELECT id FROM contractors WHERE name LIKE 'SOGEMI%'");

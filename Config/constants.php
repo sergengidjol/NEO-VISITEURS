@@ -50,6 +50,19 @@ const LABELS = [
         'terminee'            => ['Terminée', 'dark'],
         'annulee'             => ['Annulée', 'dark'],
     ],
+    'invitation_status' => [
+        'prevue'  => ['Attendu', 'info'],
+        'arrivee' => ['Arrivé', 'success'],
+        'annulee' => ['Annulée', 'secondary'],
+        'expiree' => ['Expirée', 'dark'],
+    ],
+    'message_status' => [
+        'en_attente' => ['En attente', 'warning'],
+        'en_cours'   => ['Envoi en cours', 'info'],
+        'envoye'     => ['Envoyé', 'success'],
+        'echec'      => ['Échec', 'danger'],
+        'ignore'     => ['Non envoyé', 'secondary'],
+    ],
     'spontaneous_motif' => [
         'depot_courrier'            => ['Dépôt de courrier', 'info'],
         'suivi_courrier'            => ['Suivi de courrier', 'info'],

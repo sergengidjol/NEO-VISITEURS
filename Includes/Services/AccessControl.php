@@ -136,6 +136,12 @@ function spontaneous_create(int $visitorId, array $d, int $userId): int
             'status' => 'en_attente',
             'registered_by' => $userId,
         ];
+        // Visiteur pré-enregistré (invitation) : l'accord de l'hôte est donné d'avance
+        $preHost = !empty($d['pre_accepted_by']) ? (int) $d['pre_accepted_by'] : null;
+        if ($preHost) {
+            $row = array_merge($row, ['status' => 'acceptee', 'host_decision_by' => $preHost, 'host_decision_at' => now(),
+                'host_comment' => mb_substr('Visiteur pré-enregistré' . (!empty($d['invitation_ref']) ? ' (' . $d['invitation_ref'] . ')' : ''), 0, 255)]);
+        }
         $id = insert('spontaneous_visits', $row);
         if (in_array($d['motif'], ['depot_courrier', 'suivi_courrier', 'depot_facture'], true) && !empty($d['mail'])) {
             $m = $d['mail'];
@@ -152,12 +158,60 @@ function spontaneous_create(int $visitorId, array $d, int $userId): int
             ]);
         }
         audit('creation', 'Visites spontanées', 'spontaneous_visit', $id, null, $row);
+        if ($preHost) {
+            return $id; // l'hôte est prévenu de l'arrivée par le module de pré-enregistrement
+        }
         notify(['department_id' => (int) $d['department_id']], 'validation',
             'Visiteur à l\'accueil : ' . person_name($v),
             label('spontaneous_motif', $d['motif']) . (!empty($d['person_sought']) ? ' – demande : ' . $d['person_sought'] : '') . '. Acceptez-vous de le recevoir ?',
             url('spontaneous', ['action' => 'view', 'id' => $id]));
+        try {
+            spontaneous_send_alerts($id);
+        } catch (Throwable $e) {
+            error_log('Alerte SMS / WhatsApp non préparée (visite ' . $id . ') : ' . $e->getMessage()); // ne bloque jamais l'accueil
+        }
         return $id;
     });
+}
+
+/** Responsables du service pouvant accepter / refuser un visiteur, joignables par SMS ou WhatsApp. */
+function spontaneous_phone_deciders(int $departmentId): array
+{
+    $users = all("SELECT id, full_name, phone, notify_sms, notify_whatsapp FROM users
+                  WHERE department_id = ? AND is_active = 1 AND is_suspended = 0 AND phone IS NOT NULL AND phone <> '' ORDER BY full_name", [$departmentId]);
+    return array_values(array_filter($users, fn ($u) => user_can((int) $u['id'], 'spontaneous.decide')));
+}
+
+/**
+ * Alerte SMS / WhatsApp au service sollicité : « Votre visiteur est à l'accueil », avec un lien
+ * personnel et à usage unique pour accepter ou refuser depuis le téléphone. Retourne le nombre de messages.
+ */
+function spontaneous_send_alerts(int $id): int
+{
+    if (!messaging_ready() || setting('msg_alert_spontaneous', '1') !== '1' || (!msg_channel_enabled('sms') && !msg_channel_enabled('whatsapp'))) {
+        return 0;
+    }
+    $s = spontaneous_get($id);
+    $minutes = max(0, (int) setting('msg_decision_link_minutes', '120'));
+    $who = person_name($s) . ($s['organization'] ? ' (' . $s['organization'] . ')' : '');
+    $what = label('spontaneous_motif', $s['motif']) . ($s['motif_details'] ? ' : ' . $s['motif_details'] : '')
+        . ($s['person_sought'] ? '. Demande : ' . $s['person_sought'] : '');
+    $n = 0;
+    foreach (spontaneous_phone_deciders((int) $s['department_id']) as $u) {
+        $channels = array_filter(['sms' => $u['notify_sms'], 'whatsapp' => $u['notify_whatsapp']], fn ($on, $ch) => $on && msg_channel_enabled($ch), ARRAY_FILTER_USE_BOTH);
+        if (!$channels) {
+            continue;
+        }
+        $link = $minutes > 0 ? abs_url('respond', ['t' => action_token_create('spontaneous_decision', $id, (int) $u['id'], $minutes)]) : null;
+        $body = 'NEO VISITEURS : ' . $who . ' est à l\'accueil pour le service ' . $s['department_name'] . ' – ' . $what . '.'
+            . ($link ? "\nAccepter ou refuser : " . $link . ' (valable ' . ($minutes >= 60 && $minutes % 60 === 0 ? ($minutes / 60) . ' h' : $minutes . ' min') . ')' : "\nRépondez dans NEO VISITEURS.");
+        foreach (array_keys($channels) as $ch) {
+            if (msg_queue($ch, $u['phone'], $body, ['user_id' => $u['id'], 'related_type' => 'spontaneous_visit', 'related_id' => $id])) {
+                $n++;
+            }
+        }
+    }
+    return $n;
 }
 
 function spontaneous_get(int $id): array

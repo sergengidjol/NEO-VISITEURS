@@ -42,7 +42,7 @@ Les scénarios 1 à 20 correspondent au §41 du cahier des charges ; les scénar
 
 ### Parcours bout en bout par formulaires (`php tests/http_flows.php`)
 
-Ces 61 contrôles passent par l'interface web, avec de vrais formulaires et jetons CSRF, sur la base de test chargée des données de démonstration. Ils couvrent :
+Ces 101 contrôles passent par l'interface web, avec de vrais formulaires et jetons CSRF, sur la base de test chargée des données de démonstration. Ils couvrent :
 
 - le circuit complet d'une visite programmée : création, lettre, transmissions, avis DI → Sécurité → QHSE, décision, note officielle ;
 - l'entrée groupée d'une délégation ;
@@ -54,9 +54,26 @@ Ces 61 contrôles passent par l'interface web, avec de vrais formulaires et jeto
 - l'administration : utilisateurs, rôles, permissions individuelles, paramètres, suspension, sauvegarde depuis l'interface ;
 - le changement de mot de passe ;
 - les groupes : heure commune d'arrivée et de départ (heure future refusée, départ de tout le groupe à la même heure, badges restitués) ;
-- le registre des visiteurs : visite d'un jour précédent retrouvée par le registre, la fiche visiteur, la recherche par nom et la recherche globale.
+- le registre des visiteurs : visite d'un jour précédent retrouvée par le registre, la fiche visiteur, la recherche par nom et la recherche globale ;
+- l'alerte SMS / WhatsApp au service visité (pilote « journal ») :
+  - message vers le numéro du responsable au format +237, avec un lien personnel ;
+  - page de réponse sans connexion ; lien inconnu refusé ;
+  - refus sans motif rejeté, le lien restant utilisable ;
+  - acceptation depuis le téléphone, journalisée au nom du responsable ; agent informé ;
+  - lien réutilisé ou expiré sans effet ;
+  - jetons masqués dans l'historique ; aucune alerte si le responsable l'a désactivée ;
+- le pré-enregistrement avec QR code :
+  - invitation créée par la personne visitée et envoyée par SMS (code + lien) ;
+  - page du visiteur avec QR code ; invitation invisible pour un autre service ;
+  - scan à l'accueil, y compris un code tapé par une douchette QWERTY sur un poste AZERTY ; code inconnu refusé ;
+  - arrivée : visite créée déjà acceptée, pièce d'identité enregistrée, hôte prévenu, aucune demande d'accord envoyée ; puis entrée avec badge ;
+  - second passage le même jour refusé ; invitation sur plusieurs jours non valable la veille ;
+  - annulation avec message au visiteur ; date passée refusée ;
+- l'administration des messages : historique, message d'essai, diagnostic, préférences d'alerte du profil, numéro invalide refusé.
 
-**Résultat : 61 réussis, 0 échec ; aucune erreur PHP journalisée.**
+La mise à jour d'une base créée avec la version précédente (`php Database/migrate.php`) a été vérifiée : structure identique à une installation neuve, droits attribués aux rôles, migration relancée sans effet. Le QR code affiché a été décodé avec la bibliothèque de lecture de l'accueil (jsQR) : le contenu correspond au code d'accès.
+
+**Résultat : 101 réussis, 0 échec ; aucune erreur PHP journalisée.**
 
 ### Navigation par profil
 
@@ -99,3 +116,5 @@ Corrections apportées :
 - Capture photo avec la webcam réelle des postes de garde. Le code utilise l'API standard MediaDevices, qui exige HTTPS ou `localhost`.
 - Certificat HTTPS, accès distant avec double authentification depuis l'extérieur, et valeur exacte de `INTERNAL_NETWORKS`.
 - Planification des tâches (`cron.php`) sur le serveur de production.
+- Envoi réel des SMS / WhatsApp avec le compte du fournisseur retenu (identifiants à saisir dans `.env`), modèle WhatsApp approuvé par Meta, et accès au lien « Accepter / Refuser » depuis un téléphone (Wi-Fi interne ou HTTPS public).
+- Lecture du QR code avec la douchette et la webcam réelles des postes de garde.

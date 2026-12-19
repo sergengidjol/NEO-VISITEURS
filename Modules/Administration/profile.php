@@ -36,6 +36,20 @@ if (is_post()) {
             flash('success', 'Mot de passe modifié. Vos autres sessions ont été fermées.');
             redirect('dashboard');
 
+        case 'contact':
+            $phone = input('phone');
+            if ($phone !== null && !phone_e164($phone)) {
+                throw new BusinessRuleException('Numéro de téléphone invalide.');
+            }
+            $row = ['phone' => $phone];
+            if (messaging_ready()) {
+                $row += ['notify_sms' => input('notify_sms') ? 1 : 0, 'notify_whatsapp' => input('notify_whatsapp') ? 1 : 0];
+            }
+            update('users', $row, 'id = ?', [$uid]);
+            audit('preferences_alertes', 'Authentification', 'user', $uid, array_intersect_key($me, $row), $row);
+            flash('success', 'Coordonnées et préférences d\'alerte enregistrées.');
+            redirect('profile');
+
         case 'totp_start':
             require_internal_network();
             $_SESSION['totp_setup'] = totp_generate_secret();
@@ -115,6 +129,19 @@ if (!$mustChange) {
             . (is_internal_network() ? post_button(url('profile', ['action' => 'totp_start']), 'Activer la double authentification', [], 'btn-neo btn-sm', null, 'shield-lock') : '');
     }
     echo card('Double authentification', $h);
+    $canDecide = can('spontaneous.decide');
+    $ch = '<form method="post" action="' . e(url('profile', ['action' => 'contact'])) . '" class="row g-2">' . csrf_field()
+        . field('phone', 'Téléphone portable', $me['phone'], ['type' => 'tel', 'col' => 'col-12', 'attrs' => ['placeholder' => '6 99 00 00 00']]);
+    if (messaging_ready()) {
+        $ch .= '<div class="col-12 small text-muted">' . ($canDecide
+                ? 'Quand un visiteur se présente à l\'accueil pour votre service, vous recevez un message avec un lien pour l\'accepter ou le refuser depuis votre téléphone. '
+                : '') . 'Vous êtes aussi prévenu de l\'arrivée des visiteurs que vous avez pré-enregistrés.</div>'
+            . '<div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="notify_sms" value="1" id="n_sms"' . ($me['notify_sms'] ? ' checked' : '') . (msg_channel_enabled('sms') ? '' : ' disabled') . '><label class="form-check-label" for="n_sms">Alertes par SMS</label></div>'
+            . '<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="notify_whatsapp" value="1" id="n_wa"' . ($me['notify_whatsapp'] ? ' checked' : '') . (msg_channel_enabled('whatsapp') ? '' : ' disabled') . '><label class="form-check-label" for="n_wa">Alertes par WhatsApp</label></div>'
+            . (!msg_channel_enabled('sms') && !msg_channel_enabled('whatsapp') ? '<div class="small text-muted">L\'envoi de messages n\'est pas encore configuré par l\'administrateur.</div>' : '')
+            . '</div>';
+    }
+    echo card('<i class="bi bi-phone"></i> Alertes sur mon téléphone', $ch . '<div class="col-12 text-end"><button class="btn btn-sm btn-neo">Enregistrer</button></div></form>', '', 'mt-3');
     $sess = all('SELECT * FROM user_sessions WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_seen_at DESC LIMIT 10', [$uid]);
     $t = '<table class="table table-sm small"><tbody>';
     foreach ($sess as $s) {

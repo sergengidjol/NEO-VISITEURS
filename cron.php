@@ -4,7 +4,8 @@ declare(strict_types=1);
 /**
  * Tâches planifiées NEO VISITEURS (ligne de commande uniquement).
  *
- *   php cron.php            alertes (expirations, présences tardives, badges, véhicules) – toutes les 10 à 15 minutes
+ *   php cron.php            alertes (expirations, présences tardives, badges, véhicules), messages SMS / WhatsApp
+ *                           en attente, invitations expirées – toutes les 5 à 10 minutes
  *   php cron.php --daily    + purge des photographies hors durée de conservation + sauvegarde quotidienne
  *
  * Planification Windows (Laragon) : Planificateur de tâches → « php.exe C:\laragon\www\NEO-VISITEURS\cron.php ».
@@ -21,6 +22,12 @@ $daily = in_array('--daily', $argv, true);
 $t = microtime(true);
 $r = alerts_refresh(true);
 echo date('c') . ' alertes : ' . json_encode($r, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+// Messages SMS / WhatsApp : nouvelles tentatives ; invitations dont la validité est dépassée
+if (messaging_ready()) {
+    [$sent, $failed] = msg_send_pending(100);
+    echo date('c') . " messages : $sent envoyé(s), $failed échec(s)" . PHP_EOL;
+    echo date('c') . ' invitations expirées : ' . invitations_expire() . PHP_EOL;
+}
 if ($daily) {
     echo date('c') . ' photos purgées : ' . retention_purge_photos() . PHP_EOL;
     try {

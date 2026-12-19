@@ -53,10 +53,21 @@ Dans **Identification**, ouvrez la fiche de la personne. Le panneau *Photographi
 
 L'application signale ce cas et refuse de capturer une photo noire. Si le poste a plusieurs caméras, une liste permet de choisir celle à utiliser.
 
+### 2.1 ter Visiteur pré-enregistré (QR code)
+
+Le visiteur a reçu un **code d'accès** (XXXX-XXXX) et un **QR code** de la part de la personne qu'il vient voir.
+
+1. **Visiteurs attendus → Scanner un QR code** (ou bouton *Visiteur pré-enregistré (QR)* sur *Nouvelle entrée*). La liste « Attendus aujourd'hui » est affichée à droite.
+2. Lire le code : avec une **douchette** (le curseur est déjà dans la zone), avec **la caméra** du poste (*Lire avec la caméra*), ou en le tapant. La référence INV-… est aussi acceptée.
+3. Un bandeau vert *INVITATION VALABLE* s'affiche : la visite est **déjà acceptée** par la personne visitée. **Vérifiez la pièce d'identité** et complétez la fiche pré-remplie, prenez la photo selon le protocole.
+4. *Confirmer l'arrivée* : la personne visitée est prévenue (application, et SMS / WhatsApp si configuré). L'écran passe directement à l'**enregistrement de l'entrée** (badge).
+
+Bandeau rouge : code annulé, expiré, pas encore valable (visite prévue un autre jour) ou déjà utilisé aujourd'hui. Faites alors une visite spontanée.
+
 ### 2.2 Visiteur spontané
 
 1. **Visites spontanées → Nouvelle visite** : identité, pièce, motif, service sollicité, personne recherchée, photo.
-2. Le service sollicité est notifié. **Faire patienter le visiteur à l'accueil** jusqu'à la décision.
+2. Le service sollicité est notifié dans l'application et, si son téléphone est renseigné, **par SMS / WhatsApp** avec un lien pour accepter ou refuser. La fiche de la visite indique qui a été prévenu (*Service prévenu sur téléphone*) ; si la réponse tarde, les boutons **Appeler** et **WhatsApp** permettent de joindre directement les responsables. **Faire patienter le visiteur à l'accueil** jusqu'à la décision.
 3. Si la visite est acceptée, enregistrer l'entrée. Si elle est refusée, le visiteur ne peut pas entrer ; le refus est enregistré automatiquement.
 4. Dépôt de courrier sans entrée : cocher *Dépôt de courrier* et renseigner le destinataire.
 5. **Visiteur sans pièce** : renseigner la justification ; l'entrée n'est possible qu'après validation du Responsable Sécurité.
@@ -136,6 +147,19 @@ En plus des tâches de l'agent :
 
 La notification *Visiteur à l'accueil* ouvre la demande : **Accepter** (avec, éventuellement, la personne qui reçoit) ou **Refuser** (motif). Seuls les membres du service sollicité peuvent décider.
 
+**Depuis votre téléphone** : si votre numéro est renseigné (*Mon profil → Alertes sur mon téléphone*), vous recevez un SMS ou un message WhatsApp « *X est à l'accueil pour le service …* » avec un lien. Le lien ouvre une page sans connexion : **Accepter**, ou **Refuser** avec un motif. Ce lien est personnel, valable 2 heures et utilisable une seule fois ; l'agent est informé immédiatement. Ne le transférez pas.
+
+### 9.1 Pré-enregistrer un visiteur (QR code)
+
+Pour éviter l'attente de votre visiteur à l'accueil : **Visiteurs attendus → Pré-enregistrer un visiteur**.
+
+1. Identité du visiteur et **téléphone** (pour lui envoyer le QR code), date, heure, motif. *Valable jusqu'au* permet une invitation sur plusieurs jours (audit, mission).
+2. Choisissez l'envoi par **SMS** et/ou **WhatsApp**. Le visiteur reçoit son code d'accès et un lien vers une page avec son **QR code** (imprimable).
+3. Sur la fiche de l'invitation : *Copier* le lien ou le message, *WhatsApp (depuis ce poste)* pour l'envoyer vous-même, *Renvoyer*, ou *Annuler l'invitation* (le visiteur peut être prévenu ; le code ne fonctionne plus).
+4. Le jour venu, l'agent scanne le code : la visite est créée **déjà acceptée** et vous êtes prévenu de l'arrivée de votre visiteur.
+
+Les onglets *Aujourd'hui*, *À venir* et *Historique* listent vos invitations. Une assistante peut pré-enregistrer un visiteur pour une autre personne (champ *Personne visitée*).
+
 ## 10. Communication
 
 **Communication** : liste des visites autorisées avec couverture audiovisuelle ; mettre à jour les tâches (photographe, vidéaste, publication) et leurs observations.
@@ -146,4 +170,4 @@ La notification *Visiteur à l'accueil* ouvre la demande : **Accepter** (avec, �
 
 ## 12. Mon profil
 
-Changer son mot de passe, activer ou désactiver la double authentification, consulter la notice d'information sur les données personnelles.
+Changer son mot de passe, activer ou désactiver la double authentification, renseigner son **téléphone portable** et choisir de recevoir les alertes **par SMS et/ou WhatsApp** (visiteur à l'accueil, arrivée d'un visiteur pré-enregistré), consulter la notice d'information sur les données personnelles.

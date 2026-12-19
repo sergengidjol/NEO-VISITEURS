@@ -15,7 +15,8 @@ Application web de gestion des visiteurs, des prestataires et du contrôle d'acc
 |---|---|---|
 | 1 | Tableau de bord (indicateurs, présents, alertes, accès rapide poste de garde) | `dashboard` |
 | 2 | Visites programmées : circuit DG → DI → Sécurité → QHSE → décision DG, dérogations, note officielle, tâches | `visits` |
-| 3 | Visites spontanées : accueil, accord du service sollicité, dépôt de courrier | `spontaneous` |
+| 3 | Visites spontanées : accueil, accord du service sollicité (dans l'application ou par SMS / WhatsApp avec lien « Accepter / Refuser »), dépôt de courrier | `spontaneous` |
+| 3 bis | Visiteurs attendus : pré-enregistrement par la personne visitée, code d'accès et QR code envoyés au visiteur, scan à l'accueil | `invitations` |
 | 4 | Groupes et délégations : participants, effectif, entrée/sortie groupée | `groups` |
 | 5 | Prestataires : entreprises, travailleurs, référents, autorisations, équipes | `contractors` |
 | 6 | Identification photographique (webcam) | `identification` |
@@ -30,7 +31,7 @@ Application web de gestion des visiteurs, des prestataires et du contrôle d'acc
 | 15 | Communication | `communication` |
 | 16 | Rapports et statistiques (PDF / Excel / CSV) | `reports` |
 | 17 | Notifications internes | `notifications` |
-| 18 | Administration (utilisateurs, rôles, permissions, référentiels, paramètres, sessions, sauvegardes) | `admin` |
+| 18 | Administration (utilisateurs, rôles, permissions, référentiels, paramètres, messages SMS / WhatsApp, sessions, sauvegardes, diagnostic) | `admin` |
 | 19 | Journal d'audit | `audit` |
 
 ## Installation rapide (Laragon / Windows)
@@ -67,7 +68,8 @@ php Database\test_data.php
 Cela ajoute :
 - 30 visiteurs avec photo, reçus dans les différents services (présents, en attente, refusés, courriers, visites des jours passés) ;
 - 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) et leurs travailleurs ;
-- 5 groupes ou délégations à différents stades.
+- 5 groupes ou délégations à différents stades ;
+- 4 visiteurs pré-enregistrés avec QR code (2 attendus aujourd'hui, 1 demain, 1 audit sur 3 jours).
 
 Pour les véhicules et la logistique :
 
@@ -88,12 +90,15 @@ Installation détaillée, configuration HTTPS et serveur Linux : voir [docs/GUID
 
 - **« Erreur technique » (500)** : la page donne une référence `ERR-…`. Connectez-vous en `superadmin` depuis le réseau interne, puis ouvrez *Administration → Diagnostic*. Cette page vérifie l'installation et affiche l'erreur correspondante.
 - **La caméra ne s'active pas** : les navigateurs exigent `https://` ou `http://localhost`. Sous Laragon, activez SSL (*Menu → Apache → SSL → Enabled*). Voir [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md) §4.1.
+- **Mise à jour d'une installation existante** : après avoir remplacé les fichiers, lancez `php Database/migrate.php` (ou *Administration → Diagnostic → Mettre à jour la base*). Les données sont conservées.
+- **SMS / WhatsApp** : par défaut, les messages sont seulement écrits dans `storage/logs/messages.log`. Pour un envoi réel, renseignez un fournisseur dans `.env` (voir [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md) §13).
 - **« Forbidden » sur `Database/install.php`** : c'est normal, ce script se lance uniquement en ligne de commande.
 
 ## Tâches planifiées
 
 ```bat
-php cron.php            :: toutes les 10 minutes : expirations, présences tardives, badges, véhicules
+php cron.php            :: toutes les 5 à 10 minutes : expirations, présences tardives, badges, véhicules,
+                        ::   nouvelles tentatives des SMS / WhatsApp, invitations expirées
 php cron.php --daily    :: chaque nuit : purge des photos hors délai de conservation + sauvegarde
 ```
 
