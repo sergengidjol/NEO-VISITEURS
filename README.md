@@ -55,6 +55,22 @@ Application web de gestion des visiteurs, des prestataires et du contrôle d'acc
 
 Comptes créés : `superadmin, admin, dg, di, chefsecu, agent1, qhse, assistante, com, rh, maint` — mot de passe initial `Neo@2026!`, **changement obligatoire à la première connexion**. Désactivez ou supprimez les comptes inutiles avant la mise en production.
 
+### Données de test
+
+Pour essayer le logiciel avec un jeu de données réaliste (base de **test** uniquement) :
+
+```bat
+cd C:\laragon\www\NEO-VISITEURS
+php Database\test_data.php
+```
+
+Cela ajoute :
+- 30 visiteurs avec photo, reçus dans les différents services (présents, en attente, refusés, courriers, visites des jours passés) ;
+- 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) et leurs travailleurs ;
+- 5 groupes ou délégations à différents stades.
+
+Faites une sauvegarde avant (`php Database\backup.php`) : c'est le moyen le plus simple de revenir en arrière.
+
 Installation détaillée, configuration HTTPS et serveur Linux : voir [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md).
 
 ## En cas de problème

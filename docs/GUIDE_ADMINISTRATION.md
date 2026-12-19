@@ -58,6 +58,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, TRIGGER,
 - Comptes livrés : `superadmin, admin, dg, di, chefsecu, agent1, qhse, assistante, com, rh, maint`, mot de passe initial `Neo@2026!` avec **changement obligatoire** à la première connexion.
 - Renommer ou désactiver les comptes qui ne correspondent pas à une personne réelle, puis créer les comptes nominatifs.
 - Vérifier les paramètres (Administration → Paramètres) et les référentiels (départements, catégories, zones, badges).
+- **Base de test uniquement** : `php Database/test_data.php` ajoute un jeu de données d'essai. Il contient :
+  - 30 visiteurs avec photo, répartis dans les services ;
+  - 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) avec travailleurs, formations et autorisations ;
+  - 5 groupes ou délégations.
+
+  Le script passe par les règles métier du logiciel et s'exécute en une seule transaction : en cas d'erreur, rien n'est ajouté. Une seconde exécution est refusée, sauf avec `--force`. Pour revenir en arrière, restaurez une sauvegarde faite avant, ou réinstallez avec `install.php --fresh`.
 
 ## 3. Configuration (`.env`)
 
