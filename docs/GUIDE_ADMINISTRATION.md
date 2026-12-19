@@ -63,7 +63,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, TRIGGER,
   - 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) avec travailleurs, formations et autorisations ;
   - 5 groupes ou délégations.
 
-  Le script passe par les règles métier du logiciel et s'exécute en une seule transaction : en cas d'erreur, rien n'est ajouté. Une seconde exécution est refusée, sauf avec `--force`. Pour revenir en arrière, restaurez une sauvegarde faite avant, ou réinstallez avec `install.php --fresh`.
+  Le script passe par les règles métier du logiciel et s'exécute en une seule transaction : en cas d'erreur, rien n'est ajouté. Une seconde exécution est refusée, sauf avec `--force`. `php Database/test_data_logistique.php` ajoute de la même façon 15 véhicules (9 camions, 4 berlines, 2 motos), 10 livraisons et 4 réceptions. Pour revenir en arrière, restaurez une sauvegarde faite avant, ou réinstallez avec `install.php --fresh`.
 
 ## 3. Configuration (`.env`)
 

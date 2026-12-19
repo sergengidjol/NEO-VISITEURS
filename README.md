@@ -69,6 +69,17 @@ Cela ajoute :
 - 6 prestataires (POSEÏDON, REINE MULTI SERVICES, ECLYPSE, BULLER, TOUTHON, YOGA) et leurs travailleurs ;
 - 5 groupes ou délégations à différents stades.
 
+Pour les véhicules et la logistique :
+
+```bat
+php Database\test_data_logistique.php
+```
+
+Cela ajoute :
+- 15 véhicules (9 camions, 4 berlines, 2 motos) et leurs passages ;
+- 10 livraisons (cacao, gaz, matériel électrique, ciment, gasoil, pièces détachées, EPI, fournitures) ;
+- 4 réceptions, à différents stades.
+
 Faites une sauvegarde avant (`php Database\backup.php`) : c'est le moyen le plus simple de revenir en arrière.
 
 Installation détaillée, configuration HTTPS et serveur Linux : voir [docs/GUIDE_ADMINISTRATION.md](docs/GUIDE_ADMINISTRATION.md).
