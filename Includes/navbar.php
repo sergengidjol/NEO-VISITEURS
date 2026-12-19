@@ -2,7 +2,7 @@
 <header class="app-topbar">
   <button class="btn btn-link text-dark d-lg-none" type="button" data-toggle-sidebar aria-label="Menu"><i class="bi bi-list fs-4"></i></button>
   <div class="topbar-title"><i class="bi bi-<?= e($pageIcon ?? 'circle') ?>"></i> <?= e($pageTitle) ?></div>
-  <?php if (can('movements.view', 'contractors.view', 'visits.view')): ?>
+  <?php if (can('movements.view', 'contractors.view', 'visits.view', 'spontaneous.view', 'identification.view', 'identification.capture')): ?>
   <form class="topbar-search d-none d-md-flex" action="index.php" method="get" role="search">
     <input type="hidden" name="page" value="search">
     <i class="bi bi-search"></i>

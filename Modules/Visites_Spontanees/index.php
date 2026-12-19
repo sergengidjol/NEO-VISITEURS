@@ -163,7 +163,10 @@ if ($action === 'view') {
           <?= photo_tag($s['current_photo_id'] ? (int) $s['current_photo_id'] : null, 'avatar-lg') ?>
           <div class="flex-fill"><h5 class="mb-1"><?= e(person_name($s)) ?></h5><div class="text-muted"><?= e($s['organization']) ?></div><div><?= e($s['phone']) ?></div>
             <?php if ($s['without_id']): ?><span class="badge <?= $s['without_id_validated_at'] ? 'bg-success' : 'bg-danger' ?>">Sans pièce d'identité <?= $s['without_id_validated_at'] ? '– validé' : '– validation requise' ?></span><?php endif; ?>
-            <div class="mt-2"><a class="small" href="<?= e(url('identification', ['action' => 'capture', 'type' => 'visitor', 'id' => $s['visitor_id']])) ?>"><i class="bi bi-camera"></i> Photographie</a></div>
+            <div class="mt-2 d-flex gap-3">
+              <a class="small" href="<?= e(url('visitors', ['action' => 'view', 'id' => $s['visitor_id']])) ?>"><i class="bi bi-person-vcard"></i> Fiche visiteur</a>
+              <?php if (can('identification.capture', 'identification.view')): ?><a class="small" href="<?= e(url('identification', ['action' => 'capture', 'type' => 'visitor', 'id' => $s['visitor_id']])) ?>"><i class="bi bi-camera"></i> Photographie</a><?php endif; ?>
+            </div>
           </div>
         </div></div>
         <?= card('Visite', kv([
@@ -214,7 +217,18 @@ if ($action === 'view') {
 // Liste
 $where = [];
 $params = [];
-period_filter('s.arrival_at', $where, $params, today(), today());
+$q = trim((string) input('q', ''));
+if ($q !== '') {
+    /* Recherche par nom / organisation / référence : toutes dates confondues, sauf période saisie explicitement */
+    $like = "%$q%";
+    $where[] = "(CONCAT(v.last_name,' ',v.first_name) LIKE ? OR CONCAT(v.first_name,' ',v.last_name) LIKE ? OR v.organization LIKE ? OR s.reference LIKE ?)";
+    array_push($params, $like, $like, $like, $like);
+    period_filter('s.arrival_at', $where, $params);
+} else {
+    period_filter('s.arrival_at', $where, $params, today(), today());
+}
+$from = input_date('date_from') ?? ($q === '' ? today() : null);
+$to = input_date('date_to') ?? ($q === '' ? today() : null);
 if (($st = input('status')) && isset(LABELS['spontaneous_status'][$st])) { $where[] = 's.status = ?'; $params[] = $st; }
 if (($m = input('motif')) && isset(LABELS['spontaneous_motif'][$m])) { $where[] = 's.motif = ?'; $params[] = $m; }
 if ($d = input_int('department_id')) { $where[] = 's.department_id = ?'; $params[] = $d; }
@@ -222,11 +236,16 @@ $rows = all('SELECT s.*, v.first_name, v.last_name, v.organization, d.name dept 
              JOIN departments d ON d.id = s.department_id' . where_sql($where) . ' ORDER BY s.arrival_at DESC LIMIT 1000', $params);
 echo page_header('Visites spontanées', can('spontaneous.create') ? btn_link(url('spontaneous', ['action' => 'new']), 'Nouvelle visite', 'person-plus') : '');
 echo filter_bar([
+    ffield('q', 'Visiteur, organisation ou réf.', 'text', '', 'col-sm-6 col-md-3'),
     ffield('date_from', 'Du', 'date'), ffield('date_to', 'Au', 'date'),
     ffield('status', 'Statut', 'select', label_options('spontaneous_status', input('status'))),
     ffield('motif', 'Motif', 'select', label_options('spontaneous_motif', input('motif'))),
     ffield('department_id', 'Service', 'select', dept_options(input('department_id'))),
 ], 'spontaneous');
+$periodTxt = !$from && !$to ? 'toutes dates' : ($from === $to ? ($from === today() ? 'aujourd\'hui (' . fmt_dt($from, 'd/m/Y') . ')' : 'le ' . fmt_dt($from, 'd/m/Y')) : 'du ' . ($from ? fmt_dt($from, 'd/m/Y') : '…') . ' au ' . ($to ? fmt_dt($to, 'd/m/Y') : '…'));
+echo '<div class="alert alert-light border small py-2"><i class="bi bi-calendar3"></i> Période affichée : <strong>' . e($periodTxt) . '</strong>. '
+    . 'Pour retrouver une visite d\'un autre jour, modifiez les dates ou saisissez le nom du visiteur (recherche sur toutes les dates)'
+    . ', ou ouvrez le <a href="' . e(url('visitors')) . '">registre des visiteurs</a>.</div>';
 ?>
 <div class="card shadow-sm"><div class="card-body table-responsive">
 <table class="table table-hover datatable" data-order='[[1,"desc"]]'>
@@ -235,5 +254,5 @@ echo filter_bar([
 <tr><td><a href="<?= e(url('spontaneous', ['action' => 'view', 'id' => $r['id']])) ?>"><?= e($r['reference']) ?></a></td><td data-order="<?= e($r['arrival_at']) ?>"><?= fmt_dt($r['arrival_at']) ?></td>
 <td><?= e(person_name($r)) ?><div class="small text-muted"><?= e($r['organization']) ?></div></td><td><?= e(label('spontaneous_motif', $r['motif'])) ?></td><td><?= e($r['dept']) ?></td><td><?= status_badge('spontaneous_status', $r['status']) ?></td></tr>
 <?php endforeach; ?>
-<?php if (!$rows): ?><tr><td colspan="6"><?= empty_state('Aucune visite spontanée sur la période.') ?></td></tr><?php endif; ?>
+<?php if (!$rows): ?><tr><td colspan="6"><?= empty_state($q !== '' ? 'Aucune visite spontanée ne correspond à cette recherche.' : 'Aucune visite spontanée sur la période.') ?></td></tr><?php endif; ?>
 </tbody></table></div></div>

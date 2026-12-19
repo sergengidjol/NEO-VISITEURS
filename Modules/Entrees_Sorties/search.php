@@ -12,19 +12,22 @@ if (mb_strlen($q) < 2) {
 $like = "%$q%";
 $sections = [];
 
-if (can('movements.view')) {
+if (can('identification.view') || can('identification.capture') || can('movements.view') || can('spontaneous.view') || can('visits.view')) {
+    /* Visiteurs : toutes dates confondues, lien vers la fiche visiteur (registre) */
+    $scope = visitor_scope_sql('v');
     $rows = all("SELECT v.id, v.first_name, v.last_name, v.organization, v.current_photo_id,
                  (SELECT m.id FROM visitor_movements m WHERE m.visitor_id = v.id AND m.exit_at IS NULL LIMIT 1) present_id
-                 FROM visitors v WHERE CONCAT(v.last_name,' ',v.first_name) LIKE ? OR CONCAT(v.first_name,' ',v.last_name) LIKE ? OR v.organization LIKE ? OR v.id_number LIKE ? OR v.phone LIKE ? LIMIT 30",
+                 FROM visitors v WHERE $scope AND (CONCAT(v.last_name,' ',v.first_name) LIKE ? OR CONCAT(v.first_name,' ',v.last_name) LIKE ? OR v.organization LIKE ? OR v.id_number LIKE ? OR v.phone LIKE ?) ORDER BY v.id DESC LIMIT 30",
         [$like, $like, $like, $like, $like]);
     $h = '';
     foreach ($rows as $r) {
-        $h .= '<a class="list-group-item list-group-item-action d-flex gap-2 align-items-center" href="' . e($r['present_id'] ? url('movements', ['action' => 'view', 'id' => $r['present_id']]) : url('movements', ['action' => 'entry', 'visitor_id' => $r['id'], 'person_type' => 'visiteur'])) . '">'
+        $h .= '<a class="list-group-item list-group-item-action d-flex gap-2 align-items-center" href="' . e(url('visitors', ['action' => 'view', 'id' => $r['id']])) . '">'
             . photo_tag($r['current_photo_id'] ? (int) $r['current_photo_id'] : null) . '<div><strong>' . e(person_name($r)) . '</strong><div class="small text-muted">' . e($r['organization']) . '</div></div>'
-            . ($r['present_id'] ? '<span class="badge bg-success ms-auto">Présent</span>' : '') . '</a>';
+            . ($r['present_id'] && can('movements.view') ? '<span class="badge bg-success ms-auto">Présent</span>' : '') . '</a>';
     }
     $sections['Visiteurs'] = $h;
-
+}
+if (can('movements.view')) {
     $rows = all("SELECT m.id, b.number, COALESCE(v.last_name, w.last_name) last_name, COALESCE(v.first_name, w.first_name) first_name
                  FROM badges b JOIN badge_assignments ba ON ba.badge_id = b.id AND ba.returned_at IS NULL AND ba.return_state IS NULL
                  JOIN visitor_movements m ON m.id = ba.movement_id LEFT JOIN visitors v ON v.id = m.visitor_id LEFT JOIN contractor_workers w ON w.id = m.worker_id
@@ -66,10 +69,11 @@ if (can('visits.view')) {
     $sections['Dossiers de visite'] = $h;
 }
 if (can('spontaneous.view')) {
-    $rows = all('SELECT s.id, s.reference, s.status, v.first_name, v.last_name FROM spontaneous_visits s JOIN visitors v ON v.id = s.visitor_id WHERE s.reference LIKE ? ORDER BY s.id DESC LIMIT 20', [$like]);
+    $rows = all("SELECT s.id, s.reference, s.status, s.arrival_at, v.first_name, v.last_name FROM spontaneous_visits s JOIN visitors v ON v.id = s.visitor_id
+                 WHERE s.reference LIKE ? OR CONCAT(v.last_name,' ',v.first_name) LIKE ? OR CONCAT(v.first_name,' ',v.last_name) LIKE ? OR v.organization LIKE ? ORDER BY s.id DESC LIMIT 20", [$like, $like, $like, $like]);
     $h = '';
     foreach ($rows as $r) {
-        $h .= '<a class="list-group-item list-group-item-action" href="' . e(url('spontaneous', ['action' => 'view', 'id' => $r['id']])) . '">' . e($r['reference']) . ' – ' . e(person_name($r)) . ' ' . status_badge('spontaneous_status', $r['status']) . '</a>';
+        $h .= '<a class="list-group-item list-group-item-action" href="' . e(url('spontaneous', ['action' => 'view', 'id' => $r['id']])) . '">' . e($r['reference']) . ' – ' . e(person_name($r)) . ' <span class="small text-muted">' . fmt_dt($r['arrival_at']) . '</span> ' . status_badge('spontaneous_status', $r['status']) . '</a>';
     }
     $sections['Visites spontanées'] = $h;
 }

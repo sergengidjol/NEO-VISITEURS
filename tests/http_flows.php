@@ -253,6 +253,21 @@ ok('Contrôle de zone non autorisée → refus + incident', str_contains($s[1], 
 $s = submit('agent1', "page=movements&action=exit&id=$mid", 'action=exit', ['badge_return' => 'bon', 'exit_point' => entry_points()[0]]);
 ok('Sortie enregistrée, badge restitué', success($s) && val('SELECT status FROM badges WHERE id = ?', [$badge]) === 'disponible', $s[1]);
 
+echo "\n— Registre des visiteurs —\n";
+/* Cas réel : visite enregistrée un jour précédent → absente de la liste « du jour », mais retrouvable partout */
+q('UPDATE spontaneous_visits SET arrival_at = DATE_SUB(NOW(), INTERVAL 3 DAY) WHERE id = ?', [$sid]);
+$ref = (string) val('SELECT reference FROM spontaneous_visits WHERE id = ?', [$sid]);
+$h = http('rh', 'page=spontaneous')['body'];
+ok('Liste des visites spontanées : période du jour annoncée', str_contains($h, 'Période affichée') && !str_contains($h, $ref));
+$h = http('rh', 'page=spontaneous&q=Ekane')['body'];
+ok('Recherche par nom dans les visites spontanées (toutes dates)', str_contains($h, $ref));
+$h = http('rh', 'page=visitors')['body'];
+ok('Registre des visiteurs (RH) : visiteur listé', str_contains($h, 'EKANE'));
+$h = http('rh', "page=visitors&action=view&id=$visitorId")['body'];
+ok('Fiche visiteur : visites rattachées', str_contains($h, 'Fiche visiteur') && str_contains($h, $ref));
+$h = http('agent1', 'page=search&q=Grace')['body'];
+ok('Recherche globale → fiche visiteur', str_contains($h, "page=visitors&amp;action=view&amp;id=$visitorId"));
+
 echo "\n— Prestataires —\n";
 $cid = (int) val("SELECT id FROM contractors WHERE name LIKE 'SOGEMI%'");
 $s = submit('chefsecu', "page=contractors&action=new_worker&contractor_id=$cid", 'action=save_worker', ['last_name' => 'Abega', 'first_name' => 'Thomas',

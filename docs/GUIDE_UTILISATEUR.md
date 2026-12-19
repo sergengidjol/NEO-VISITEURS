@@ -18,6 +18,12 @@
 - **Tableaux** : recherche instantanée, tri par colonne, pagination.
 - Un message vert confirme une action ; un message rouge explique pourquoi une action est refusée (règle de gestion non respectée).
 
+### 1.3 Retrouver une personne
+
+- **Registre des visiteurs** (menu de gauche) : toutes les personnes enregistrées, **quelle que soit la date** de leur visite. Recherche par nom, organisation, téléphone ou numéro de pièce. Un clic ouvre la **fiche visiteur** : identité, photographie, visites spontanées, visites programmées, entrées / sorties et refus (chaque partie selon vos droits).
+- **Recherche en haut de l'écran** : nom, dossier, entreprise, badge ou autorisation ; les visiteurs renvoient vers leur fiche.
+- **Attention** : la liste *Visites spontanées* affiche par défaut **les visites du jour** (la période est indiquée en haut de la liste). Une personne enregistrée hier n'y apparaît plus : saisissez son nom dans le champ *Visiteur* (recherche sur toutes les dates), changez les dates, ou passez par le registre.
+
 ## 2. Agent de sécurité
 
 ### 2.1 Accueillir un visiteur attendu (visite programmée autorisée)

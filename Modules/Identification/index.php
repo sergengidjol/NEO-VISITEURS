@@ -37,7 +37,7 @@ if (is_post() && in_array($action, ['delete_photo', 'set_current'], true)) {
 if ($action === 'capture') {
     $person = $type === 'worker' ? worker_get((int) $id) : visitor_get((int) $id);
     $history = can('identification.view') ? all('SELECT p.*, u.full_name FROM visitor_photos p LEFT JOIN users u ON u.id = p.taken_by WHERE ' . ($type === 'worker' ? 'p.worker_id' : 'p.visitor_id') . ' = ? ORDER BY p.created_at DESC', [$id]) : [];
-    $back = $type === 'worker' ? url('contractors', ['action' => 'worker', 'id' => $id]) : url('identification');
+    $back = $type === 'worker' ? url('contractors', ['action' => 'worker', 'id' => $id]) : url('visitors', ['action' => 'view', 'id' => $id]);
     echo page_header('Photographie – ' . person_name($person), btn_link($back, 'Retour', 'arrow-left', 'btn-light'), $type === 'worker' ? e($person['contractor_name']) : e($person['organization']));
     ?>
     <div class="row g-3">
@@ -89,7 +89,7 @@ echo filter_bar([ffield('q', 'Nom ou organisation', 'text', '', 'col-md-6')], 'i
 $render = function (array $rows, string $t) {
     $h = '<div class="table-responsive"><table class="table table-sm align-middle datatable"><thead><tr><th></th><th>Nom</th><th>Organisation</th><th>Photo</th><th></th></tr></thead><tbody>';
     foreach ($rows as $r) {
-        $h .= '<tr><td>' . photo_tag($r['current_photo_id'] ? (int) $r['current_photo_id'] : null) . '</td><td>' . e(person_name($r)) . '</td><td>' . e($r['organization'] ?? $r['org']) . '</td><td>'
+        $h .= '<tr><td>' . photo_tag($r['current_photo_id'] ? (int) $r['current_photo_id'] : null) . '</td><td>' . ($t === 'visitor' ? '<a href="' . e(url('visitors', ['action' => 'view', 'id' => $r['id']])) . '">' . e(person_name($r)) . '</a>' : '<a href="' . e(url('contractors', ['action' => 'worker', 'id' => $r['id']])) . '">' . e(person_name($r)) . '</a>') . '</td><td>' . e($r['organization'] ?? $r['org']) . '</td><td>'
             . ($r['current_photo_id'] ? '<span class="badge bg-success">Oui</span>' : '<span class="badge bg-warning text-dark">Manquante</span>') . '</td><td class="text-end">'
             . '<a class="btn btn-sm btn-outline-primary" href="' . e(url('identification', ['action' => 'capture', 'type' => $t, 'id' => $r['id']])) . '"><i class="bi bi-camera"></i></a></td></tr>';
     }

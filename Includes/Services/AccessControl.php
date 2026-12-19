@@ -22,6 +22,26 @@ function visitor_get(int $id): array
     return $v;
 }
 
+/**
+ * Condition SQL limitant les visiteurs à ceux que le profil connecté peut consulter
+ * (registre des visiteurs, recherche globale). Identification / contrôle d'accès : tous ;
+ * accueil des visites spontanées ou programmées : les visiteurs liés à ces visites.
+ */
+function visitor_scope_sql(string $alias = 'v'): string
+{
+    if (can('identification.view') || can('identification.capture') || can('movements.view')) {
+        return '1=1';
+    }
+    $c = [];
+    if (can('spontaneous.view')) {
+        $c[] = "EXISTS (SELECT 1 FROM spontaneous_visits sx WHERE sx.visitor_id = $alias.id)";
+    }
+    if (can('visits.view')) {
+        $c[] = "EXISTS (SELECT 1 FROM visit_participants px WHERE px.visitor_id = $alias.id)";
+    }
+    return $c ? '(' . implode(' OR ', $c) . ')' : '1=0';
+}
+
 /** Crée ou met à jour un visiteur (recherche par pièce d'identité pour éviter les doublons). */
 function visitor_save(array $d, int $userId, ?int $id = null): int
 {
